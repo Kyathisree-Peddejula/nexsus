@@ -42,3 +42,40 @@ def test_add_derived_features_math() -> None:
     assert out.loc[0, "balance_diff_orig"] == 400.0
     assert out.loc[0, "balance_diff_dest"] == 400.0
     assert abs(out.loc[0, "amount_to_old_orig_ratio"] - (400.0 / 501.0)) < 1e-9
+
+from ml.fingraph.train_lgbm_graph import add_graph_features
+
+
+def test_add_graph_features_no_leakage() -> None:
+    train_df = pd.DataFrame(
+        {
+            "nameOrig": ["C_TRAIN", "C_TRAIN"],
+            "nameDest": ["M_TRAIN", "M_OTHER"],
+            "amount": [100.0, 250.0],
+        }
+    )
+    val_df = pd.DataFrame(
+        {
+            "nameOrig": ["C_TRAIN"],
+            "nameDest": ["M_TRAIN"],
+            "amount": [999.0],
+        }
+    )
+    test_df = pd.DataFrame(
+        {
+            "nameOrig": ["C_UNSEEN"],
+            "nameDest": ["M_TRAIN"],
+            "amount": [500.0],
+        }
+    )
+
+    tr_out, _, te_out = add_graph_features(train_df, val_df, test_df)
+
+    # Train counts/sums must reflect train_df only (ignore val/test amounts)
+    assert tr_out.loc[0, "orig_tx_count"] == 2.0
+    assert tr_out.loc[0, "orig_outflow_sum"] == 350.0
+
+    # Unseen test sender defaults to 0.0; seen receiver reflects train_df only
+    assert te_out.loc[0, "orig_tx_count"] == 0.0
+    assert te_out.loc[0, "dest_inflow_count"] == 1.0
+    assert te_out.loc[0, "dest_inflow_sum"] == 100.0
