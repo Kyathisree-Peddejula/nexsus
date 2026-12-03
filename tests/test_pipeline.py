@@ -79,3 +79,27 @@ def test_add_graph_features_no_leakage() -> None:
     assert te_out.loc[0, "orig_tx_count"] == 0.0
     assert te_out.loc[0, "dest_inflow_count"] == 1.0
     assert te_out.loc[0, "dest_inflow_sum"] == 100.0
+
+from scripts.correlate_alerts import score_fingraph_risk
+
+
+def test_score_fingraph_risk_bounds() -> None:
+    df = pd.DataFrame(
+        {
+            "step": list(range(1, 31)),
+            "type": ["TRANSFER", "CASH_OUT", "PAYMENT", "CASH_IN", "DEBIT"] * 6,
+            "amount": [1000.0 * (i + 1) for i in range(30)],
+            "nameOrig": [f"C{i % 10}" for i in range(30)],
+            "nameDest": [f"M{i % 8}" for i in range(30)],
+            "oldbalanceOrg": [5000.0 * (i + 1) for i in range(30)],
+            "newbalanceOrig": [4000.0 * (i + 1) for i in range(30)],
+            "oldbalanceDest": [2000.0 * (i + 1) for i in range(30)],
+            "newbalanceDest": [3000.0 * (i + 1) for i in range(30)],
+            "isFraud": [1 if i in (7, 22) else 0 for i in range(30)],
+        }
+    )
+
+    scores = score_fingraph_risk(df, seed=42)
+    assert scores.shape == (len(df),)
+    assert not pd.isna(scores).any()
+    assert (scores >= 0.0).all() and (scores <= 1.0).all()
