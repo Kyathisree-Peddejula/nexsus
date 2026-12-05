@@ -21,7 +21,10 @@ if st.button('Run End-to-End Pipeline'):
 
 if QUEUE_PATH.exists():
     df = pd.read_csv(QUEUE_PATH)
-    st.dataframe(df, use_container_width=True)
+    statuses = ['ALL'] + sorted(df['hitl_status'].dropna().astype(str).unique().tolist()) if 'hitl_status' in df.columns else ['ALL']
+    selected_status = st.selectbox('Filter by HITL Status', statuses)
+    filtered_df = df if selected_status == 'ALL' else df[df['hitl_status'].astype(str) == selected_status]
+    st.dataframe(filtered_df, use_container_width=True)
     case_id = st.selectbox('Case ID', df['case_id'].astype(str).tolist())
     status = st.selectbox('Status', ['ESCALATED', 'DISMISSED', 'PENDING_REVIEW'])
     analyst = st.text_input('Analyst', value='analyst-lead')
