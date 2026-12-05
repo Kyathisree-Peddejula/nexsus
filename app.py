@@ -23,7 +23,12 @@ if QUEUE_PATH.exists():
     df = pd.read_csv(QUEUE_PATH)
     statuses = ['ALL'] + sorted(df['hitl_status'].dropna().astype(str).unique().tolist()) if 'hitl_status' in df.columns else ['ALL']
     selected_status = st.selectbox('Filter by HITL Status', statuses)
+    search_query = st.text_input('Search by Case ID or Review Note', value='').strip().lower()
     filtered_df = df if selected_status == 'ALL' else df[df['hitl_status'].astype(str) == selected_status]
+    if search_query:
+        case_match = filtered_df['case_id'].fillna('').astype(str).str.lower().str.contains(search_query, regex=False) if 'case_id' in filtered_df.columns else False
+        note_match = filtered_df['review_note'].fillna('').astype(str).str.lower().str.contains(search_query, regex=False) if 'review_note' in filtered_df.columns else False
+        filtered_df = filtered_df[case_match | note_match]
     st.dataframe(filtered_df, use_container_width=True)
     case_id = st.selectbox('Case ID', df['case_id'].astype(str).tolist())
     status = st.selectbox('Status', ['ESCALATED', 'DISMISSED', 'PENDING_REVIEW'])
