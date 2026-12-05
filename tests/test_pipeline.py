@@ -103,3 +103,29 @@ def test_score_fingraph_risk_bounds() -> None:
     assert scores.shape == (len(df),)
     assert not pd.isna(scores).any()
     assert (scores >= 0.0).all() and (scores <= 1.0).all()
+
+from scripts.review_queue import review_case
+
+
+def test_review_case_updates_disposition(tmp_path: Path) -> None:
+    queue_file = tmp_path / "investigation_queue.csv"
+    pd.DataFrame(
+        {
+            "case_id": ["CASE-001", "CASE-002"],
+            "combined_priority": [0.91, 0.72],
+            "hitl_status": ["PENDING_REVIEW", "PENDING_REVIEW"],
+        }
+    ).to_csv(queue_file, index=False)
+
+    updated = review_case(
+        queue_csv=queue_file,
+        case_id="CASE-001",
+        status="escalated",
+        analyst="analyst-lead",
+        note="Correlated high transfer + flow anomaly",
+    )
+
+    row = updated[updated["case_id"] == "CASE-001"].iloc[0]
+    assert row["hitl_status"] == "ESCALATED"
+    assert row["reviewer"] == "analyst-lead"
+    assert row["review_note"] == "Correlated high transfer + flow anomaly"
