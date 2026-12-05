@@ -1,0 +1,33 @@
+﻿import subprocess
+import sys
+from pathlib import Path
+import pandas as pd
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.review_queue import review_case
+
+QUEUE_PATH = ROOT / 'data' / 'processed' / 'investigation_queue.csv'
+
+st.set_page_config(page_title='NEXSUS Fraud & Anomaly Triage', layout='wide')
+st.title('NEXSUS — Alert Correlation & HITL Triage UI')
+
+if st.button('Run End-to-End Pipeline'):
+    proc = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'run_pipeline.py')], cwd=ROOT, capture_output=True, text=True)
+    st.code(proc.stdout or proc.stderr)
+
+if QUEUE_PATH.exists():
+    df = pd.read_csv(QUEUE_PATH)
+    st.dataframe(df, use_container_width=True)
+    case_id = st.selectbox('Case ID', df['case_id'].astype(str).tolist())
+    status = st.selectbox('Status', ['ESCALATED', 'DISMISSED', 'PENDING_REVIEW'])
+    analyst = st.text_input('Analyst', value='analyst-lead')
+    note = st.text_input('Note', value='Reviewed via NEXSUS UI')
+    if st.button('Save Disposition'):
+        review_case(queue_csv=QUEUE_PATH, case_id=case_id, status=status, analyst=analyst, note=note)
+        st.rerun()
+else:
+    st.info('Run the pipeline first to generate investigation_queue.csv.')
