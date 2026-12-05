@@ -21,6 +21,12 @@ if st.button('Run End-to-End Pipeline'):
 
 if QUEUE_PATH.exists():
     df = pd.read_csv(QUEUE_PATH)
+    c1, c2, c3, c4 = st.columns(4)
+    status_series = df['hitl_status'].fillna('').astype(str) if 'hitl_status' in df.columns else pd.Series([], dtype=str)
+    c1.metric('Total Cases', len(df))
+    c2.metric('ESCALATED', int((status_series == 'ESCALATED').sum()))
+    c3.metric('DISMISSED', int((status_series == 'DISMISSED').sum()))
+    c4.metric('PENDING_REVIEW', int((status_series == 'PENDING_REVIEW').sum()))
     statuses = ['ALL'] + sorted(df['hitl_status'].dropna().astype(str).unique().tolist()) if 'hitl_status' in df.columns else ['ALL']
     selected_status = st.selectbox('Filter by HITL Status', statuses)
     search_query = st.text_input('Search by Case ID or Review Note', value='').strip().lower()
