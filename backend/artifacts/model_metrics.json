@@ -1,0 +1,18 @@
+﻿{
+  "fingraph": {
+    "status": "sample_artifact",
+    "models": [
+      {"name": "logistic_regression", "precision": 0.42, "recall": 0.61, "f1": 0.50, "pr_auc": 0.48, "false_positives": 19},
+      {"name": "lightgbm", "precision": 0.64, "recall": 0.72, "f1": 0.68, "pr_auc": 0.71, "false_positives": 11},
+      {"name": "xgboost", "precision": 0.67, "recall": 0.74, "f1": 0.70, "pr_auc": 0.74, "false_positives": 9}
+    ],
+    "sample_shap_factors": ["unusual_transaction_amount", "velocity_spike", "device_age_delta"]
+  },
+  "sentinel": {
+    "status": "sample_artifact",
+    "models": [
+      {"name": "isolation_forest", "false_positives": 14, "mean_anomaly_score": 0.62},
+      {"name": "autoencoder", "false_positives": 8, "mean_anomaly_score": 0.71}
+    ]
+  }
+}

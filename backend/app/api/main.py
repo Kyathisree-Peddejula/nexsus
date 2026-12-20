@@ -1,4 +1,4 @@
-import os
+﻿import os
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Any, Literal
 
@@ -29,7 +29,9 @@ class SandboxActionRequest(BaseModel):
 
 store = NEXSUSRepository()
 store.ensure_seeded_demo_data()
-app = FastAPI(title="NEXSUS Investigation & Correlation API", version="2.0.0-alpha")
+app = FastAPI(title="NEXSUS Investigation & Correlation API", version="2.0.0-alpha")
+from backend.app.gate2.router import router as gate2_router
+app.include_router(gate2_router)
 
 raw_origins = os.getenv(
     "CORS_ORIGINS",
@@ -176,3 +178,4 @@ def ingest_demo_data():
     if os.getenv("ALLOW_DEMO_INGEST", "true").lower() != "true":
         raise HTTPException(status_code=403, detail="Demo ingest disabled")
     return {"status": "ok", "message": "Demo store ready", "cases": repo.list_cases() if hasattr(repo, "list_cases") else []}
+
