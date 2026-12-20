@@ -19,3 +19,7 @@ NEXSUS is an end-to-end investigation platform prototype that detects suspicious
 - High-impact actions (such as `block_ip`) are blocked outside the LLM by the policy layer.
 - Risk scores are prioritization signals, not calibrated probabilities unless tested.
 - SHAP describes model behavior, not causal truth.
+
+## Docker & PostgreSQL (Optional)
+- `docker-compose.yml`, `Dockerfile.backend`, and `frontend/Dockerfile` are included for containerized deployment (`postgres` + `backend` + `frontend`).
+- Local development uses SQLite (`data/nexsus.db`) by default; Docker was not installed on the development workstation at the time of the final commit.
