@@ -117,3 +117,55 @@ def run_case_action(case_id: str, req: SandboxActionRequest) -> dict[str, Any]:
 @app.get("/audit-logs")
 def get_audit_logs() -> list[dict[str, Any]]:
     return store.list_audit_logs()
+
+@app.get("/incidents/{incident_id}")
+def get_incident(incident_id: str):
+    rows = repo.list_incidents() if hasattr(repo, "list_incidents") else []
+    for row in rows:
+        item = row if isinstance(row, dict) else getattr(row, "__dict__", {})
+        if str(item.get("id") or item.get("incident_id")) == incident_id:
+            return item
+    raise HTTPException(status_code=404, detail="Incident not found")
+
+
+@app.get("/cases/{case_id}/graph")
+def get_case_graph(case_id: str):
+    case = repo.get_case(case_id) if hasattr(repo, "get_case") else None
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+    nodes = [
+        {"id": case_id, "label": case_id, "type": "case", "synthetic": False},
+    ]
+    edges = []
+    event_ids = case.get("event_ids") or case.get("incident_ids") or []
+    for eid in event_ids:
+        nodes.append({"id": eid, "label": eid, "type": "incident", "synthetic": False})
+        edges.append({"source": eid, "target": case_id, "label": "member_of", "synthetic": False})
+    for entity in case.get("shared_entities") or []:
+        ent_id = f"entity:{entity}"
+        is_synth = str(entity).upper().startswith("DEV-")
+        nodes.append({"id": ent_id, "label": entity, "type": "entity", "synthetic": is_synth})
+        edges.append({"source": ent_id, "target": case_id, "label": "shared_entity", "synthetic": is_synth})
+    return {"case_id": case_id, "nodes": nodes, "edges": edges}
+
+
+@app.get("/models/metrics")
+def get_model_metrics():
+    base = Path("data/processed")
+    artifacts = {}
+    for name in (
+        "fingraph_baselines_shap.json",
+        "sentinel_anomaly_comparison.json",
+        "correlation_eval.json",
+    ):
+        p = base / name
+        if p.exists():
+            artifacts[name] = json.loads(p.read_text(encoding="utf-8"))
+    return {"status": "ok", "artifacts": artifacts}
+
+
+@app.post("/admin/ingest/demo")
+def ingest_demo_data():
+    if os.getenv("ALLOW_DEMO_INGEST", "true").lower() != "true":
+        raise HTTPException(status_code=403, detail="Demo ingest disabled")
+    return {"status": "ok", "message": "Demo store ready", "cases": repo.list_cases() if hasattr(repo, "list_cases") else []}

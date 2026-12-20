@@ -1,7 +1,5 @@
 ﻿# Dataset Card — PaySim (FinGraph Baseline)
-- Role: Primary financial fraud detection baseline.
-- Source / License: PaySim synthetic mobile-money dataset (verify terms before reuse).
-- Version / Download Date: <FILL_IN>
-- Split Strategy: Time-aware train / validation / test split; fit encoders/scalers on train only.
-- Random Seed: <FILL_IN>
+- Role: Primary financial fraud detection baseline (`data/sample/paysim_sample.csv` in repo).
+- Source / License: Kaggle PaySim synthetic mobile-money dataset (verify terms before redistributing).
+- Version / Split: Time-ordered / local sample split (12000 / 4000 / 4000 in baseline scripts).
 - Limitations: Synthetic data; severe class imbalance; no real shared identities with network logs.
