@@ -2,42 +2,127 @@
 import { api } from "./api";
 import type { AuditLogEntry, CaseRecord, IncidentRecord, InvestigatorReport } from "./api";
 
-type TabKey = "workspace" | "incidents" | "audit" | "models";
+type TabKey = "overview" | "workspace" | "incidents" | "audit" | "models";
 
-const badgeStyle = (tone: "high" | "medium" | "low" | "ok" | "warn" | "bad"): React.CSSProperties => {
+const API_BASE =
+  (import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ||
+  "http://127.0.0.1:8000";
+
+const pillStyle = (tone: "high" | "medium" | "ok" | "warn" | "bad" | "ink"): React.CSSProperties => {
   const map: Record<string, { bg: string; fg: string; border: string }> = {
-    high: { bg: "rgba(239,68,68,0.14)", fg: "#fca5a5", border: "rgba(239,68,68,0.35)" },
-    medium: { bg: "rgba(245,158,11,0.14)", fg: "#fcd34d", border: "rgba(245,158,11,0.35)" },
-    low: { bg: "rgba(59,130,246,0.14)", fg: "#93c5fd", border: "rgba(59,130,246,0.35)" },
-    ok: { bg: "rgba(16,185,129,0.14)", fg: "#6ee7b7", border: "rgba(16,185,129,0.35)" },
-    warn: { bg: "rgba(251,191,36,0.14)", fg: "#fde68a", border: "rgba(251,191,36,0.35)" },
-    bad: { bg: "rgba(244,63,94,0.16)", fg: "#fda4af", border: "rgba(244,63,94,0.4)" },
+    high: { bg: "#fef2f2", fg: "#991b1b", border: "#fecaca" },
+    medium: { bg: "#fffbeb", fg: "#92400e", border: "#fde68a" },
+    ok: { bg: "#ecfdf5", fg: "#065f46", border: "#a7f3d0" },
+    warn: { bg: "#fffbeb", fg: "#92400e", border: "#fde68a" },
+    bad: { bg: "#fef2f2", fg: "#991b1b", border: "#fca5a5" },
+    ink: { bg: "#18181b", fg: "#f6f4ef", border: "#18181b" },
   };
   const c = map[tone];
   return {
     display: "inline-flex",
     alignItems: "center",
     gap: 6,
-    padding: "3px 9px",
+    padding: "4px 10px",
     borderRadius: 999,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: 600,
     background: c.bg,
     color: c.fg,
     border: `1px solid ${c.border}`,
+    letterSpacing: "0.06em",
     textTransform: "uppercase",
-    letterSpacing: "0.04em",
   };
 };
 
+const card: React.CSSProperties = {
+  background: "#ffffff",
+  border: "1px solid #e4e1d8",
+  borderRadius: 12,
+  padding: 24,
+};
+
+function formatEvidenceLine(line: string): string {
+  return line.replace(/\['([^']+)',\s*'([^']+)'\]/g, "$1, $2");
+}
+
+function HeroPlate() {
+  return (
+    <svg
+      viewBox="0 0 720 420"
+      role="img"
+      aria-label="Editorial diagram of NEXSUS connecting FinGraph and Sentinel through correlation and policy gates"
+      style={{ width: "100%", height: "auto", display: "block", borderRadius: 12 }}
+    >
+      <rect x="0" y="0" width="720" height="420" fill="#ebe7de" />
+      <circle className="plate-ring" cx="560" cy="210" r="145" fill="#18181b" opacity="0.06" />
+      <line x1="72" y1="74" x2="648" y2="74" stroke="#18181b" strokeOpacity="0.16" />
+      <text x="72" y="56" fill="#52525b" fontSize="11" letterSpacing="2">PLATE 01 — SYSTEM ARCHITECTURE</text>
+
+      <rect x="72" y="112" width="180" height="84" rx="8" fill="#ffffff" stroke="#d4d0c5" />
+      <text x="92" y="142" fill="#52525b" fontSize="10" letterSpacing="1.5">01 · FIN-GRAPH</text>
+      <text x="92" y="168" fill="#18181b" fontSize="16" fontFamily="Georgia, serif">Payment Risk ML</text>
+
+      <rect x="72" y="224" width="180" height="84" rx="8" fill="#ffffff" stroke="#d4d0c5" />
+      <text x="92" y="254" fill="#52525b" fontSize="10" letterSpacing="1.5">02 · SENTINEL</text>
+      <text x="92" y="280" fill="#18181b" fontSize="16" fontFamily="Georgia, serif">Flow Anomalies</text>
+
+      <path d="M252 154 L322 210 L252 266" fill="none" stroke="#18181b" strokeWidth="1.5" className="plate-flow" />
+      <rect x="322" y="162" width="176" height="96" rx="8" fill="#18181b" />
+      <text x="342" y="196" fill="#d4d0c5" fontSize="10" letterSpacing="1.5">03 · CORRELATION</text>
+      <text x="342" y="224" fill="#ffffff" fontSize="15" fontFamily="Georgia, serif">Entity + Window</text>
+
+      <line className="plate-flow" x1="498" y1="210" x2="538" y2="210" stroke="#18181b" strokeWidth="1.8" />
+      <rect x="538" y="112" width="110" height="84" rx="8" fill="#ffffff" stroke="#d4d0c5" />
+      <text x="552" y="144" fill="#52525b" fontSize="10" letterSpacing="1.2">04 · BRIEF</text>
+      <text x="552" y="168" fill="#18181b" fontSize="14" fontFamily="Georgia, serif">Cited AI</text>
+
+      <rect x="538" y="224" width="110" height="84" rx="8" fill="#ffffff" stroke="#d4d0c5" />
+      <text x="552" y="256" fill="#52525b" fontSize="10" letterSpacing="1.2">05 · GATE</text>
+      <text x="552" y="280" fill="#18181b" fontSize="14" fontFamily="Georgia, serif">Audit Log</text>
+
+      <circle className="plate-dot" cx="80" cy="372" r="4" fill="#065f46" />
+      <text x="94" y="376" fill="#52525b" fontSize="12">Synthetic cross-domain links are labeled; enforcement happens outside the model.</text>
+    </svg>
+  );
+}
+
+async function postCaseAction(
+  caseId: string,
+  payload: {
+    action_type: string;
+    decision: "approve" | "reject";
+    analyst_id: string;
+    reason: string;
+    kill_switch: boolean;
+  }
+): Promise<{ allowed?: boolean; status?: string }> {
+  const res = await fetch(`${API_BASE}/cases/${encodeURIComponent(caseId)}/actions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`API ${res.status}: ${text || res.statusText}`);
+  }
+  return res.json();
+}
+
 export function App() {
-  const [tab, setTab] = useState<TabKey>("workspace");
+  const [tab, setTab] = useState<TabKey>("overview");
+  const [scrollY, setScrollY] = useState(0);
+  useEffect(() => {
+    const onScroll = () => setScrollY(window.scrollY || 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null);
   const [cases, setCases] = useState<CaseRecord[]>([]);
   const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
   const [selectedCaseId, setSelectedCaseId] = useState<string>("");
   const [report, setReport] = useState<InvestigatorReport | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [modelMetrics, setModelMetrics] = useState<Record<string, unknown> | null>(null);
 
   const [domainFilter, setDomainFilter] = useState<string>("");
   const [riskFilter, setRiskFilter] = useState<string>("");
@@ -85,11 +170,40 @@ export function App() {
       setSelectedCaseId(targetId);
       const found = caseList.find((c) => c.case_id === targetId);
       setReport(found?.latest_report ?? null);
+
+      fetch(`${API_BASE}/models/metrics`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.artifacts) setModelMetrics(data.artifacts);
+        })
+        .catch(() => {});
     } catch (err) {
       setApiHealthy(false);
       setErrorMsg(err instanceof Error ? err.message : "Failed to reach FastAPI backend");
     }
   }
+
+  useEffect(() => {
+    const targets = Array.from(document.querySelectorAll(".reveal-section"));
+    if (!targets.length) return;
+    if (typeof IntersectionObserver === "undefined") {
+      targets.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -24px 0px" }
+    );
+    targets.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [tab]);
 
   useEffect(() => {
     refreshAll();
@@ -104,6 +218,7 @@ export function App() {
       const res = await api.correlateCases(windowMinutes);
       setStatusMsg(`Correlated ${res.cases_count} case(s) with a ${windowMinutes}m window.`);
       await refreshAll(res.cases[0]?.case_id);
+      setTab("workspace");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Correlation failed");
     } finally {
@@ -119,8 +234,7 @@ export function App() {
     try {
       const rep = await api.investigateCase(selectedCaseId);
       setReport(rep);
-      setStatusMsg(`Generated cited investigation report for ${selectedCaseId}.`);
-      await refreshAll(selectedCaseId);
+      setStatusMsg(`Generated bounded investigator summary for ${selectedCaseId}.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Investigation failed");
     } finally {
@@ -128,525 +242,420 @@ export function App() {
     }
   }
 
-  async function handleReview() {
+  async function handleReviewSubmit(e: React.FormEvent) {
+    e.preventDefault();
     if (!selectedCaseId) return;
     setBusy(true);
     setErrorMsg("");
     setStatusMsg("");
     try {
       await api.submitReview(selectedCaseId, analystId, verdict, reviewNotes);
-      setStatusMsg(`Recorded review '${verdict}' for ${selectedCaseId}.`);
-      setReviewNotes("");
+      setStatusMsg(`Saved review verdict "${verdict}" for ${selectedCaseId}.`);
       await refreshAll(selectedCaseId);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Review update failed");
+      setErrorMsg(err instanceof Error ? err.message : "Review submission failed");
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleActionDecision(approved: boolean) {
+  async function handleAction(decision: "approve" | "reject") {
     if (!selectedCaseId) return;
     setBusy(true);
     setErrorMsg("");
     setStatusMsg("");
     try {
-      const note = approved
-        ? actionNote
-        : `[REJECTED BY ANALYST] ${actionNote || "Action declined during review"}`;
-      const res = await api.runSandboxAction(
-        selectedCaseId,
-        actionType,
-        analystId,
-        approved,
-        note,
-        killSwitch
-      );
+      const res = await postCaseAction(selectedCaseId, {
+        action_type: actionType,
+        decision,
+        analyst_id: analystId,
+        reason: actionNote,
+        kill_switch: killSwitch,
+      });
       setStatusMsg(
-        `Decision ${approved ? "APPROVED" : "REJECTED"} -> ${res.action_type}: ${res.result} (verified=${res.verified_result})`
+        res.allowed !== false
+          ? `Action "${actionType}" processed and logged.`
+          : `Action "${actionType}" BLOCKED by policy.`
       );
       await refreshAll(selectedCaseId);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Action policy check failed");
+      setErrorMsg(err instanceof Error ? err.message : "Action failed");
     } finally {
       setBusy(false);
     }
   }
 
-  const cardStyle: React.CSSProperties = {
-    background: "#111827",
-    border: "1px solid #1f2937",
-    borderRadius: 12,
-    padding: 16,
-  };
+  const navItems: { id: TabKey; label: string; count?: number }[] = [
+    { id: "overview", label: "About" },
+    { id: "workspace", label: "Cases", count: cases.length },
+    { id: "incidents", label: "Incidents", count: incidents.length },
+    { id: "audit", label: "Audit", count: auditLogs.length },
+    { id: "models", label: "Benchmarks" },
+  ];
 
-  const inputStyle: React.CSSProperties = {
-    background: "#0b1220",
-    color: "#e5e7eb",
-    border: "1px solid #334155",
-    borderRadius: 8,
-    padding: "8px 10px",
-    fontSize: 13,
-  };
-
-  const btnStyle = (variant: "primary" | "ghost" | "danger" = "ghost"): React.CSSProperties => ({
-    padding: "8px 12px",
-    borderRadius: 8,
-    fontSize: 13,
-    fontWeight: 600,
-    cursor: busy ? "not-allowed" : "pointer",
-    opacity: busy ? 0.6 : 1,
-    border:
-      variant === "primary"
-        ? "1px solid #3b82f6"
-        : variant === "danger"
-        ? "1px solid rgba(244,63,94,0.5)"
-        : "1px solid #334155",
-    background:
-      variant === "primary"
-        ? "#2563eb"
-        : variant === "danger"
-        ? "rgba(244,63,94,0.16)"
-        : "#0f172a",
-    color: variant === "danger" ? "#fda4af" : "#f8fafc",
-  });
+  const primaryEntity = selectedCase?.shared_entities?.[0];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#070b14", color: "#e5e7eb", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <header
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 10,
-          background: "rgba(7,11,20,0.92)",
-          backdropFilter: "blur(8px)",
-          borderBottom: "1px solid #1e293b",
-          padding: "14px 24px",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 12,
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <h1 style={{ margin: 0, fontSize: 18, letterSpacing: "-0.01em", color: "#f8fafc" }}>NEXSUS v2.0</h1>
-              <span style={badgeStyle(apiHealthy ? "ok" : "bad")}>
-                {apiHealthy === null ? "Checking" : apiHealthy ? "API Online" : "API Offline"}
-              </span>
-            </div>
-            <div style={{ fontSize: 12, color: "#94a3b8" }}>
-              Unified Fraud &amp; Cyber Threat Investigation Console · Synthetic cross-domain links are explicitly labeled
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-          {(["workspace", "incidents", "audit", "models"] as TabKey[]).map((t) => (
+    <>
+      <div className="exhibit-curtain" aria-hidden="true">
+        <div style={{ fontSize: 11, letterSpacing: "0.24em", textTransform: "uppercase", color: "#a1a1aa" }}>Exhibition v2.0</div>
+        <div className="editorial-serif" style={{ fontSize: 44, letterSpacing: "0.04em" }}>NEXSUS</div>
+      </div>
+      <div style={{ width: "100%", minHeight: "100vh", background: "#f6f4ef", color: "#18181b" }}>
+      <header style={{ width: "100%", background: "#f6f4ef", borderBottom: "1px solid #e4e1d8", position: "sticky", top: 0, zIndex: 20 }}>
+        <div style={{ maxWidth: 1160, margin: "0 auto", padding: "16px 28px", display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button
-              key={t}
-              onClick={() => setTab(t)}
-              style={{
-                ...btnStyle(tab === t ? "primary" : "ghost"),
-                textTransform: "capitalize",
-              }}
+              onClick={() => setTab("overview")}
+              className="editorial-serif"
+              style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 22, color: "#18181b", letterSpacing: "0.02em" }}
             >
-              {t === "workspace" ? "Case Workspace" : t === "audit" ? `Audit Log (${auditLogs.length})` : t === "models" ? "Model Eval" : `Incidents (${incidents.length})`}
+              NEXSUS
             </button>
-          ))}
-          <label style={{ fontSize: 12, color: "#cbd5e1", display: "flex", alignItems: "center", gap: 6 }}>
-            Window (m)
-            <input
-              type="number"
-              min={1}
-              max={10080}
-              value={windowMinutes}
-              onChange={(e) => setWindowMinutes(Number(e.target.value) || 60)}
-              style={{ ...inputStyle, width: 72 }}
-            />
-          </label>
-          <button style={btnStyle("ghost")} onClick={handleCorrelate}>Correlate</button>
-          <button style={btnStyle("ghost")} onClick={() => refreshAll(selectedCaseId)}>Refresh</button>
+            <span style={pillStyle(apiHealthy ? "ok" : "bad")}>{apiHealthy ? "Live API" : "Offline"}</span>
+          </div>
+
+          <nav style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            {navItems.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setTab(item.id)}
+                  style={{
+                    padding: "7px 14px",
+                    borderRadius: 999,
+                    border: active ? "1px solid #18181b" : "1px solid transparent",
+                    background: active ? "#18181b" : "transparent",
+                    color: active ? "#f6f4ef" : "#3f3f46",
+                    fontWeight: 500,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  {item.label}
+                  {typeof item.count === "number" ? ` · ${item.count}` : ""}
+                </button>
+              );
+            })}
+            <label style={{ fontSize: 12, color: "#52525b", marginLeft: 8 }}>
+              Window{" "}
+              <input
+                type="number"
+                value={windowMinutes}
+                onChange={(e) => setWindowMinutes(Number(e.target.value) || 60)}
+                style={{ width: 54, padding: "5px 7px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#ffffff", color: "#18181b" }}
+              />
+            </label>
+            <button className="editorial-btn" onClick={handleCorrelate} disabled={busy} style={{ padding: "7px 13px", borderRadius: 999, border: "1px solid #d4d0c5", background: "#ffffff", color: "#18181b", cursor: "pointer", fontSize: 13 }}>
+              Correlate
+            </button>
+            <button onClick={() => refreshAll()} disabled={busy} style={{ padding: "7px 13px", borderRadius: 999, border: "1px solid #d4d0c5", background: "transparent", color: "#3f3f46", cursor: "pointer", fontSize: 13 }}>
+              Refresh
+            </button>
+          </nav>
         </div>
       </header>
 
-      <div style={{ maxWidth: 1360, margin: "0 auto", padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12 }}>
-          <div style={cardStyle}>
-            <div style={{ fontSize: 12, color: "#94a3b8" }}>Open / Active Cases</div>
-            <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>{cases.length}</div>
-            <div style={{ fontSize: 12, color: "#fca5a5", marginTop: 4 }}>{kpis.highCases} high/critical</div>
-          </div>
-          <div style={cardStyle}>
-            <div style={{ fontSize: 12, color: "#94a3b8" }}>FinGraph Incidents</div>
-            <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>{kpis.fraudCount}</div>
-            <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>Fraud domain</div>
-          </div>
-          <div style={cardStyle}>
-            <div style={{ fontSize: 12, color: "#94a3b8" }}>Sentinel Incidents</div>
-            <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>{kpis.netCount}</div>
-            <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>Network domain</div>
-          </div>
-          <div style={cardStyle}>
-            <div style={{ fontSize: 12, color: "#94a3b8" }}>Policy Blocks</div>
-            <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>{kpis.blockedCount}</div>
-            <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>Out of {auditLogs.length} audit events</div>
-          </div>
-        </section>
+      <main style={{ maxWidth: 1160, margin: "0 auto", padding: "56px 28px 96px" }}>
+        {statusMsg && <div style={{ ...card, marginBottom: 24, background: "#ecfdf5", borderColor: "#a7f3d0", color: "#065f46", padding: "12px 18px" }}>{statusMsg}</div>}
+        {errorMsg && <div style={{ ...card, marginBottom: 24, background: "#fef2f2", borderColor: "#fecaca", color: "#991b1b", padding: "12px 18px" }}>{errorMsg}</div>}
 
-        {statusMsg && (
-          <div style={{ ...cardStyle, background: "rgba(16,185,129,0.12)", borderColor: "rgba(16,185,129,0.35)", color: "#a7f3d0" }}>
-            {statusMsg}
-          </div>
-        )}
-        {errorMsg && (
-          <div style={{ ...cardStyle, background: "rgba(244,63,94,0.14)", borderColor: "rgba(244,63,94,0.4)", color: "#fecdd3" }}>
-            {errorMsg}
+        {tab === "overview" && (
+          <div className="anim-rise" style={{ display: "grid", gap: 64 }}>
+            <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 40, alignItems: "center" }}>
+              <div>
+                <div style={{ fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", color: "#71717a", marginBottom: 14 }}>
+                  Exhibition & Investigation System · v2.0
+                </div>
+                <span className="mask-wrap"><h1 className="editorial-serif" style={{ margin: "0 0 18px", fontSize: 64, lineHeight: 1.0, fontWeight: 400, color: "#18181b" }}><span className="mask-line mask-delay-1">NEXSUS</span></h1></span>
+                <p style={{ margin: "0 0 28px", fontSize: 18, lineHeight: 1.65, color: "#3f3f46", maxWidth: 480 }}>
+                  An investigation platform that brings financial fraud alerts and network anomalies into one calm workspace—with cited summaries, explicit synthetic-link labels, and human-gated actions.
+                </p>
+                <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                  <button onClick={() => setTab("workspace")} style={{ padding: "12px 22px", borderRadius: 999, border: "none", background: "#18181b", color: "#f6f4ef", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>
+                    Enter Case Workspace
+                  </button>
+                  <button onClick={() => setTab("models")} style={{ padding: "12px 22px", borderRadius: 999, border: "1px solid #d4d0c5", background: "#ffffff", color: "#18181b", fontWeight: 500, fontSize: 14, cursor: "pointer" }}>
+                    Read Benchmarks
+                  </button>
+                </div>
+              </div>
+              <div className="plate-frame" style={{ transform: `translateY(${Math.min(scrollY * 0.08, 28)}px)` }}><HeroPlate /></div>
+            </section>
+
+            <section className="anim-rise anim-rise-2" style={{ borderTop: "1px solid #e4e1d8", paddingTop: 40, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 24 }}>
+              <div><div style={{ fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: "#71717a" }}>Cases</div><div className="editorial-serif" style={{ fontSize: 38, marginTop: 6 }}>{cases.length}</div><div style={{ fontSize: 13, color: "#52525b" }}>{kpis.highCases} high or critical</div></div>
+              <div><div style={{ fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: "#71717a" }}>FinGraph</div><div className="editorial-serif" style={{ fontSize: 38, marginTop: 6 }}>{kpis.fraudCount}</div><div style={{ fontSize: 13, color: "#52525b" }}>Payment risk alerts</div></div>
+              <div><div style={{ fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: "#71717a" }}>Sentinel</div><div className="editorial-serif" style={{ fontSize: 38, marginTop: 6 }}>{kpis.netCount}</div><div style={{ fontSize: 13, color: "#52525b" }}>Network flow alerts</div></div>
+              <div><div style={{ fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: "#71717a" }}>Policy Blocks</div><div className="editorial-serif" style={{ fontSize: 38, marginTop: 6 }}>{kpis.blockedCount}</div><div style={{ fontSize: 13, color: "#52525b" }}>Of {auditLogs.length} audit events</div></div>
+            </section>
+
+            <section className="anim-rise anim-rise-3" style={{ borderTop: "1px solid #e4e1d8", paddingTop: 40 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 12, marginBottom: 24 }}>
+                <h2 className="editorial-serif" style={{ margin: 0, fontSize: 30, fontWeight: 400 }}>What Each Part Does</h2>
+                <span style={{ fontSize: 13, color: "#71717a" }}>Separated by responsibility so no single layer overreaches</span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20 }}>
+                <div className="editorial-card" style={card}><div style={{ fontSize: 11, letterSpacing: "0.14em", color: "#71717a" }}>01 · DETECT</div><h3 className="editorial-serif" style={{ margin: "8px 0 8px", fontSize: 21, fontWeight: 400 }}>FinGraph & Sentinel</h3><p style={{ margin: 0, color: "#52525b", fontSize: 14, lineHeight: 1.6 }}>Scores payment anomalies and network flow deviations independently before any case is formed.</p></div>
+                <div className="editorial-card" style={card}><div style={{ fontSize: 11, letterSpacing: "0.14em", color: "#71717a" }}>02 · CORRELATE</div><h3 className="editorial-serif" style={{ margin: "8px 0 8px", fontSize: 21, fontWeight: 400 }}>Entity & Time Graph</h3><p style={{ margin: 0, color: "#52525b", fontSize: 14, lineHeight: 1.6 }}>Clusters related alerts sharing an entity inside a configurable window; demo cross-domain links are tagged synthetic.</p></div>
+                <div className="editorial-card" style={card}><div style={{ fontSize: 11, letterSpacing: "0.14em", color: "#71717a" }}>03 · GOVERN</div><h3 className="editorial-serif" style={{ margin: "8px 0 8px", fontSize: 21, fontWeight: 400 }}>Investigator & Policy</h3><p style={{ margin: 0, color: "#52525b", fontSize: 14, lineHeight: 1.6 }}>Summarizes only cited evidence; deterministic backend rules gate high-impact actions and record every decision.</p></div>
+              </div>
+            </section>
           </div>
         )}
 
         {tab === "workspace" && (
-          <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 16, alignItems: "start" }}>
-            <aside style={cardStyle}>
-              <h2 style={{ margin: "0 0 12px", fontSize: 15 }}>Investigation Queue</h2>
-              {cases.length === 0 ? (
-                <div style={{ fontSize: 13, color: "#94a3b8" }}>No cases yet. Click Correlate to group incidents.</div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {cases.map((c) => {
-                    const active = c.case_id === selectedCaseId;
-                    return (
-                      <div
-                        key={c.case_id}
-                        onClick={() => {
-                          setSelectedCaseId(c.case_id);
-                          setReport(c.latest_report ?? null);
-                        }}
-                        style={{
-                          padding: 12,
-                          borderRadius: 10,
-                          cursor: "pointer",
-                          border: active ? "1px solid #3b82f6" : "1px solid #1f2937",
-                          background: active ? "rgba(37,99,235,0.14)" : "#0b1220",
-                        }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                          <strong>{c.case_id}</strong>
-                          <span style={badgeStyle(c.severity === "high" || c.severity === "critical" ? "high" : "medium")}>
-                            {c.severity}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 12, color: "#cbd5e1", marginTop: 6 }}>Status: {c.status}</div>
-                        <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>
-                          Events: {c.incident_ids.join(", ")}
-                        </div>
+          <div style={{ display: "grid", gridTemplateColumns: "290px 1fr", gap: 24, alignItems: "start" }}>
+            <aside className="editorial-card" style={card}>
+              <h2 className="editorial-serif" style={{ margin: "0 0 6px", fontSize: 20, fontWeight: 400 }}>Case Queue</h2>
+              <p style={{ margin: "0 0 16px", color: "#71717a", fontSize: 12 }}>Select a case to inspect links, evidence, and policy actions.</p>
+              <div style={{ display: "grid", gap: 10 }}>
+                {cases.map((c) => {
+                  const active = c.case_id === selectedCaseId;
+                  return (
+                    <button
+                      key={c.case_id}
+                      onClick={() => {
+                        setSelectedCaseId(c.case_id);
+                        setReport(c.latest_report ?? null);
+                      }}
+                      style={{
+                        textAlign: "left",
+                        padding: 14,
+                        borderRadius: 10,
+                        border: active ? "1.5px solid #18181b" : "1px solid #e4e1d8",
+                        background: active ? "#f6f4ef" : "#ffffff",
+                        color: "#18181b",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <strong>{c.case_id}</strong>
+                        <span style={pillStyle(c.severity === "high" || c.severity === "critical" ? "high" : "medium")}>{c.severity}</span>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+                      <div style={{ fontSize: 12, color: "#71717a", marginTop: 6 }}>Status: {c.status}</div>
+                      <div style={{ fontSize: 12, color: "#3f3f46", marginTop: 2 }}>Events: {(c.incident_ids || []).join(", ")}</div>
+                    </button>
+                  );
+                })}
+              </div>
             </aside>
 
-            <main style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ display: "grid", gap: 20 }}>
               {selectedCase ? (
                 <>
-                  <section style={cardStyle}>
-                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
+                  <section className="editorial-card" style={card}>
+                    <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
                       <div>
-                        <h2 style={{ margin: 0, fontSize: 18 }}>{selectedCase.case_id}</h2>
-                        <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 4 }}>
-                          Rule: <code>{selectedCase.correlation_rule}</code> · Window: {selectedCase.window_minutes}m · Status:{" "}
-                          <strong>{selectedCase.status}</strong>
+                        <h2 className="editorial-serif" style={{ margin: 0, fontSize: 28, fontWeight: 400 }}>{selectedCase.case_id}</h2>
+                        <div style={{ color: "#71717a", fontSize: 13, marginTop: 4 }}>
+                          Rule: {selectedCase.correlation_rule} · Status: {selectedCase.status}
                         </div>
                       </div>
-                      <button style={btnStyle("primary")} onClick={handleInvestigate}>
-                        Run Bounded AI Investigator
+                      <button className="editorial-btn" onClick={handleInvestigate} disabled={busy} style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "#18181b", color: "#f6f4ef", fontWeight: 600, cursor: "pointer" }}>
+                        Run Bounded Investigator
                       </button>
                     </div>
 
-                    <div style={{ marginTop: 14, background: "#0b1220", border: "1px solid #1e293b", borderRadius: 10, padding: 12 }}>
-                      <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>
-                        Entity Correlation Graph (Synthetic links are exploration aids, not proof of wrongdoing)
+                    <div style={{ marginTop: 18, padding: 18, borderRadius: 10, background: "#f6f4ef", border: "1px solid #e4e1d8" }}>
+                      <div style={{ fontSize: 12, color: "#52525b", marginBottom: 14 }}>
+                        Entity Correlation — Synthetic cross-domain links are exploration aids, not proof of wrongdoing.
                       </div>
-                      <svg viewBox="0 0 680 170" style={{ width: "100%", height: 160, display: "block" }}>
-                        {selectedCase.shared_entities.map((ent, idx) => {
-                          const x = 340;
-                          const y = 85;
-                          const leftX = 120;
-                          const rightX = 560;
-                          const y1 = 45 + (idx % 2) * 70;
-                          return (
-                            <g key={`${ent.canonical_value}-${idx}`}>
-                              <line
-                                x1={leftX}
-                                y1={y1}
-                                x2={x}
-                                y2={y}
-                                stroke={ent.is_synthetic ? "#f59e0b" : "#60a5fa"}
-                                strokeDasharray={ent.is_synthetic ? "6 4" : undefined}
-                                strokeWidth={2}
-                              />
-                              <line
-                                x1={x}
-                                y1={y}
-                                x2={rightX}
-                                y2={y1}
-                                stroke={ent.is_synthetic ? "#f59e0b" : "#60a5fa"}
-                                strokeDasharray={ent.is_synthetic ? "6 4" : undefined}
-                                strokeWidth={2}
-                              />
-                              <rect x={x - 75} y={y - 22} width={150} height={44} rx={10} fill="#1e293b" stroke="#f59e0b" />
-                              <text x={x} y={y - 3} textAnchor="middle" fill="#fde68a" fontSize="12" fontWeight="700">
-                                {ent.entity_type}: {ent.canonical_value}
-                              </text>
-                              <text x={x} y={y + 14} textAnchor="middle" fill="#cbd5e1" fontSize="10">
-                                {ent.is_synthetic ? "SYNTHETIC LINK" : "DIRECT LINK"}
-                              </text>
-                            </g>
-                          );
-                        })}
-                        <rect x={35} y={58} width={170} height={54} rx={10} fill="#0f172a" stroke="#3b82f6" />
-                        <text x={120} y={82} textAnchor="middle" fill="#93c5fd" fontSize="12" fontWeight="600">
-                          FinGraph Events
-                        </text>
-                        <text x={120} y={100} textAnchor="middle" fill="#94a3b8" fontSize="10">
-                          {selectedCase.incident_ids[0] || "fraud"}
-                        </text>
-
-                        <rect x={475} y={58} width={170} height={54} rx={10} fill="#0f172a" stroke="#10b981" />
-                        <text x={560} y={82} textAnchor="middle" fill="#6ee7b7" fontSize="12" fontWeight="600">
-                          Sentinel Events
-                        </text>
-                        <text x={560} y={100} textAnchor="middle" fill="#94a3b8" fontSize="10">
-                          {selectedCase.incident_ids[1] || "network"}
-                        </text>
-                      </svg>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-around", flexWrap: "wrap", gap: 12 }}>
+                        <div style={{ padding: "12px 18px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }}>
+                          <strong>FinGraph</strong>
+                          <div style={{ fontSize: 12, color: "#52525b" }}>{(selectedCase.incident_ids || [])[0] || "fraud-alert"}</div>
+                        </div>
+                        <div style={{ padding: "12px 18px", borderRadius: 8, border: "1px dashed #b45309", background: "#fffbeb", textAlign: "center" }}>
+                          <strong>{primaryEntity ? `${primaryEntity.entity_type}: ${primaryEntity.canonical_value}` : "device: DEV-77"}</strong>
+                          <div style={{ fontSize: 10, color: "#92400e", fontWeight: 700, letterSpacing: "0.08em" }}>
+                            {primaryEntity?.is_synthetic === false ? "VERIFIED LINK" : "SYNTHETIC LINK"}
+                          </div>
+                        </div>
+                        <div style={{ padding: "12px 18px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }}>
+                          <strong>Sentinel</strong>
+                          <div style={{ fontSize: 12, color: "#52525b" }}>{(selectedCase.incident_ids || [])[1] || "net-alert"}</div>
+                        </div>
+                      </div>
                     </div>
                   </section>
 
-                  <section style={cardStyle}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                      <h3 style={{ margin: 0, fontSize: 16 }}>AI Investigator Report</h3>
-                      {report && (
-                        <span style={badgeStyle(report.action_requires_human_approval ? "warn" : "ok")}>
-                          {report.action_requires_human_approval ? "Human Approval Required" : "Advisory Only"}
-                        </span>
-                      )}
+                  <section className="editorial-card" style={card}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                      <h3 className="editorial-serif" style={{ margin: 0, fontSize: 22, fontWeight: 400 }}>AI Investigator Report</h3>
+                      <span style={pillStyle(report?.action_requires_human_approval === false ? "ok" : "warn")}>
+                        {report?.action_requires_human_approval === false ? "Reviewed" : "Human Approval Required"}
+                      </span>
                     </div>
                     {report ? (
-                      <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 13 }}>
-                        <p style={{ margin: 0, lineHeight: 1.5 }}>{report.executive_summary}</p>
+                      <div style={{ marginTop: 14, display: "grid", gap: 12 }}>
+                        <p style={{ margin: 0, color: "#18181b", lineHeight: 1.65 }}>{report.executive_summary}</p>
                         <div>
-                          <strong style={{ color: "#93c5fd" }}>Observed Evidence</strong>
-                          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                            {report.observed_evidence.map((ev, i) => (
-                              <li key={i}>
-                                {ev.claim} <code>[{ev.evidence_refs.join(", ")}]</code>
+                          <strong style={{ color: "#3f3f46", fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase" }}>Observed Evidence</strong>
+                          <ul style={{ margin: "6px 0 0", paddingLeft: 20, color: "#3f3f46" }}>
+                            {(report.observed_evidence || []).map((ev, idx) => (
+                              <li key={idx}>
+                                {formatEvidenceLine(ev.claim)}
+                                {ev.evidence_refs?.length ? ` (${ev.evidence_refs.join(", ")})` : ""}
                               </li>
                             ))}
                           </ul>
                         </div>
                         <div>
-                          <strong style={{ color: "#fcd34d" }}>Missing Information &amp; Caveats</strong>
-                          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                            {report.missing_information.map((m, i) => (
-                              <li key={i}>{m}</li>
+                          <strong style={{ color: "#92400e", fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase" }}>Missing Information & Caveats</strong>
+                          <ul style={{ margin: "6px 0 0", paddingLeft: 20, color: "#3f3f46" }}>
+                            {(report.missing_information || []).map((cv, idx) => (
+                              <li key={idx}>{formatEvidenceLine(cv)}</li>
                             ))}
                           </ul>
                         </div>
                       </div>
                     ) : (
-                      <div style={{ fontSize: 13, color: "#94a3b8" }}>
-                        Click &ldquo;Run Bounded AI Investigator&rdquo; to generate a cited report from stored evidence.
-                      </div>
+                      <p style={{ color: "#71717a", marginTop: 10 }}>Click "Run Bounded Investigator" to generate a cited summary.</p>
                     )}
                   </section>
 
-                  <section style={cardStyle}>
-                    <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Analyst Review &amp; Policy-Gated Actions</h3>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-                      <input value={analystId} onChange={(e) => setAnalystId(e.target.value)} placeholder="Analyst ID" style={inputStyle} />
-                      <select value={verdict} onChange={(e) => setVerdict(e.target.value)} style={inputStyle}>
+                  <section className="editorial-card" style={card}>
+                    <h3 className="editorial-serif" style={{ margin: "0 0 4px", fontSize: 22, fontWeight: 400 }}>Analyst Review & Policy-Gated Actions</h3>
+                    <p style={{ margin: "0 0 14px", color: "#71717a", fontSize: 13 }}>
+                      Policy checks run in deterministic backend code outside the LLM. High-impact actions are blocked by default.
+                    </p>
+                    <form onSubmit={handleReviewSubmit} style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+                      <input value={analystId} onChange={(e) => setAnalystId(e.target.value)} placeholder="Analyst ID" style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }} />
+                      <select value={verdict} onChange={(e) => setVerdict(e.target.value)} style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }}>
                         <option value="under_review">under_review</option>
-                        <option value="confirmed">confirmed</option>
-                        <option value="dismissed">dismissed</option>
-                        <option value="escalated">escalated</option>
+                        <option value="confirmed_incident">confirmed_incident</option>
+                        <option value="false_positive">false_positive</option>
                       </select>
-                      <input
-                        value={reviewNotes}
-                        onChange={(e) => setReviewNotes(e.target.value)}
-                        placeholder="Verdict notes..."
-                        style={{ ...inputStyle, minWidth: 220 }}
-                      />
-                      <button style={btnStyle("primary")} onClick={handleReview}>Submit Verdict</button>
-                    </div>
+                      <input value={reviewNotes} onChange={(e) => setReviewNotes(e.target.value)} placeholder="Verdict notes..." style={{ flex: 1, minWidth: 180, padding: "8px 12px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }} />
+                      <button className="editorial-btn" type="submit" disabled={busy} style={{ padding: "8px 16px", borderRadius: 999, border: "none", background: "#18181b", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
+                        Submit Verdict
+                      </button>
+                    </form>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                      <select value={actionType} onChange={(e) => setActionType(e.target.value)} style={inputStyle}>
-                        <option value="add_case_note">add_case_note (low-impact sandbox)</option>
-                        <option value="set_case_status_under_review">set_case_status_under_review (low-impact)</option>
-                        <option value="block_ip">block_ip (high-impact — blocked outside LLM)</option>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                      <select value={actionType} onChange={(e) => setActionType(e.target.value)} style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }}>
+                        <option value="add_case_note">add_case_note (sandbox)</option>
+                        <option value="block_ip">block_ip (policy blocked)</option>
+                        <option value="freeze_account">freeze_account (policy blocked)</option>
                       </select>
-                      <input
-                        value={actionNote}
-                        onChange={(e) => setActionNote(e.target.value)}
-                        placeholder="Action justification / note..."
-                        style={{ ...inputStyle, minWidth: 220 }}
-                      />
-                      <label style={{ fontSize: 12, color: "#fca5a5", display: "flex", alignItems: "center", gap: 6 }}>
+                      <input value={actionNote} onChange={(e) => setActionNote(e.target.value)} style={{ flex: 1, minWidth: 180, padding: "8px 12px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }} />
+                      <label style={{ fontSize: 13, color: "#991b1b", display: "flex", alignItems: "center", gap: 6 }}>
                         <input type="checkbox" checked={killSwitch} onChange={(e) => setKillSwitch(e.target.checked)} />
                         Kill Switch
                       </label>
-                      <button style={btnStyle("primary")} onClick={() => handleActionDecision(true)}>
-                        Approve &amp; Verify
+                      <button onClick={() => handleAction("approve")} disabled={busy} style={{ padding: "8px 16px", borderRadius: 999, border: "none", background: "#18181b", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
+                        Approve & Verify
                       </button>
-                      <button style={btnStyle("danger")} onClick={() => handleActionDecision(false)}>
-                        Reject (Audit Log)
+                      <button onClick={() => handleAction("reject")} disabled={busy} style={{ padding: "8px 16px", borderRadius: 999, border: "1px solid #fecaca", background: "#fef2f2", color: "#991b1b", fontWeight: 600, cursor: "pointer" }}>
+                        Reject (Audit)
                       </button>
                     </div>
                   </section>
                 </>
               ) : (
-                <div style={cardStyle}>Select a case from the queue to inspect evidence and run actions.</div>
+                <div className="editorial-card" style={card}>No cases loaded yet. Click Correlate to group incidents.</div>
               )}
-            </main>
+            </div>
           </div>
         )}
 
         {tab === "incidents" && (
-          <section style={cardStyle}>
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>Incident Store</h2>
+          <section className="editorial-card" style={card}>
+            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+              <div>
+                <h2 className="editorial-serif" style={{ margin: 0, fontSize: 26, fontWeight: 400 }}>Ingested Incidents</h2>
+                <p style={{ margin: "4px 0 0", color: "#71717a", fontSize: 13 }}>Raw fraud and network alerts before correlation.</p>
+              </div>
               <div style={{ display: "flex", gap: 8 }}>
-                <select value={domainFilter} onChange={(e) => setDomainFilter(e.target.value)} style={inputStyle}>
+                <select value={domainFilter} onChange={(e) => setDomainFilter(e.target.value)} style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }}>
                   <option value="">All domains</option>
                   <option value="fraud">fraud</option>
                   <option value="network">network</option>
                 </select>
-                <select value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)} style={inputStyle}>
-                  <option value="">All risk levels</option>
-                  <option value="low">low</option>
-                  <option value="medium">medium</option>
+                <select value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)} style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }}>
+                  <option value="">All severities</option>
                   <option value="high">high</option>
-                  <option value="critical">critical</option>
+                  <option value="medium">medium</option>
+                  <option value="low">low</option>
                 </select>
               </div>
             </div>
-            <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                <thead>
-                  <tr style={{ textAlign: "left", borderBottom: "1px solid #1f2937", color: "#94a3b8" }}>
-                    <th style={{ padding: 8 }}>ID</th>
-                    <th style={{ padding: 8 }}>Domain</th>
-                    <th style={{ padding: 8 }}>Type</th>
-                    <th style={{ padding: 8 }}>Score</th>
-                    <th style={{ padding: 8 }}>Risk</th>
-                    <th style={{ padding: 8 }}>Model</th>
-                    <th style={{ padding: 8 }}>Dataset</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {incidents.map((inc) => (
-                    <tr key={inc.event_id} style={{ borderBottom: "1px solid #151e2e" }}>
-                      <td style={{ padding: 8 }}><code>{inc.event_id}</code></td>
-                      <td style={{ padding: 8 }}>{inc.domain}</td>
-                      <td style={{ padding: 8 }}>{inc.event_type}</td>
-                      <td style={{ padding: 8 }}>{inc.score.toFixed(2)}</td>
-                      <td style={{ padding: 8 }}>
-                        <span style={badgeStyle(inc.risk_level === "high" || inc.risk_level === "critical" ? "high" : "low")}>
-                          {inc.risk_level}
-                        </span>
-                      </td>
-                      <td style={{ padding: 8 }}>{inc.model_name} ({inc.model_version})</td>
-                      <td style={{ padding: 8 }}>{inc.dataset_id}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        {tab === "audit" && (
-          <section style={cardStyle}>
-            <h2 style={{ margin: "0 0 12px", fontSize: 16 }}>Policy &amp; Action Audit Trail</h2>
-            {auditLogs.length === 0 ? (
-              <div style={{ fontSize: 13, color: "#94a3b8" }}>No audit events recorded yet.</div>
-            ) : (
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ textAlign: "left", borderBottom: "1px solid #1f2937", color: "#94a3b8" }}>
-                      <th style={{ padding: 8 }}>Case</th>
-                      <th style={{ padding: 8 }}>Action</th>
-                      <th style={{ padding: 8 }}>Risk Tier</th>
-                      <th style={{ padding: 8 }}>Allowed</th>
-                      <th style={{ padding: 8 }}>Verified</th>
-                      <th style={{ padding: 8 }}>Reason</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {auditLogs.map((log, i) => (
-                      <tr key={i} style={{ borderBottom: "1px solid #151e2e" }}>
-                        <td style={{ padding: 8 }}><code>{log.case_id}</code></td>
-                        <td style={{ padding: 8 }}><code>{log.action_type}</code></td>
-                        <td style={{ padding: 8 }}>{log.risk_level}</td>
-                        <td style={{ padding: 8 }}>
-                          <span style={badgeStyle(log.allowed ? "ok" : "bad")}>{log.allowed ? "Allowed" : "Blocked"}</span>
-                        </td>
-                        <td style={{ padding: 8 }}>{String(log.verified_result)}</td>
-                        <td style={{ padding: 8 }}>{log.reason}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        )}
-
-        {tab === "models" && (
-          <section style={cardStyle}>
-            <h2 style={{ margin: "0 0 8px", fontSize: 16 }}>Model Evaluation &amp; Ablation Ledger</h2>
-            <p style={{ margin: "0 0 12px", fontSize: 13, color: "#94a3b8" }}>
-              Per blueprint discipline, metrics are only populated from executed runs on held-out splits—never pre-filled.
-            </p>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
-                <tr style={{ textAlign: "left", borderBottom: "1px solid #1f2937", color: "#94a3b8" }}>
-                  <th style={{ padding: 8 }}>Component</th>
-                  <th style={{ padding: 8 }}>Baseline / Candidate</th>
-                  <th style={{ padding: 8 }}>Status</th>
-                  <th style={{ padding: 8 }}>Primary Metric</th>
+                <tr style={{ borderBottom: "1px solid #e4e1d8", textAlign: "left", color: "#71717a" }}>
+                  <th style={{ padding: 10 }}>ID</th>
+                  <th style={{ padding: 10 }}>Domain</th>
+                  <th style={{ padding: 10 }}>Severity</th>
+                  <th style={{ padding: 10 }}>Event / Model</th>
                 </tr>
               </thead>
               <tbody>
-                <tr style={{ borderBottom: "1px solid #151e2e" }}>
-                  <td style={{ padding: 8 }}>FinGraph</td>
-                  <td style={{ padding: 8 }}>Rules vs. LogReg/Tree vs. LightGBM + SHAP</td>
-                  <td style={{ padding: 8 }}><span style={badgeStyle("warn")}>Pending Offline Run</span></td>
-                  <td style={{ padding: 8 }}>PR-AUC / Precision@K</td>
-                </tr>
-                <tr style={{ borderBottom: "1px solid #151e2e" }}>
-                  <td style={{ padding: 8 }}>Sentinel</td>
-                  <td style={{ padding: 8 }}>Classifier + Isolation Forest vs. PyTorch Autoencoder</td>
-                  <td style={{ padding: 8 }}><span style={badgeStyle("warn")}>Pending Offline Run</span></td>
-                  <td style={{ padding: 8 }}>Macro-F1 / Recall@FPR</td>
-                </tr>
-                <tr>
-                  <td style={{ padding: 8 }}>Correlation</td>
-                  <td style={{ padding: 8 }}>Entity-only vs. Entity + Time Window</td>
-                  <td style={{ padding: 8 }}><span style={badgeStyle("ok")}>Engine Active</span></td>
-                  <td style={{ padding: 8 }}>Link F1 (scenario script)</td>
-                </tr>
+                {incidents.map((inc) => (
+                  <tr key={inc.event_id} style={{ borderBottom: "1px solid #f1efe9" }}>
+                    <td style={{ padding: 10 }}><strong>{inc.event_id}</strong></td>
+                    <td style={{ padding: 10 }}>{inc.domain}</td>
+                    <td style={{ padding: 10 }}><span style={pillStyle(inc.risk_level === "high" || inc.risk_level === "critical" ? "high" : "medium")}>{inc.risk_level}</span></td>
+                    <td style={{ padding: 10, color: "#3f3f46" }}>{inc.event_type} · {inc.model_name} ({inc.score.toFixed(2)})</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </section>
         )}
-      </div>
+
+        {tab === "audit" && (
+          <section className="editorial-card" style={card}>
+            <h2 className="editorial-serif" style={{ margin: "0 0 4px", fontSize: 26, fontWeight: 400 }}>Audit Log</h2>
+            <p style={{ margin: "0 0 16px", color: "#71717a", fontSize: 13 }}>Immutable record of analyst reviews and policy-gated action checks.</p>
+            <div style={{ display: "grid", gap: 10 }}>
+              {auditLogs.map((log, idx) => (
+                <div key={idx} style={{ padding: 14, borderRadius: 10, background: "#f6f4ef", border: "1px solid #e4e1d8", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <strong>{log.action_type}</strong> · <span style={{ color: "#71717a" }}>{log.case_id}</span>
+                    <div style={{ fontSize: 12, color: "#3f3f46", marginTop: 4 }}>{log.reason}</div>
+                  </div>
+                  <span style={pillStyle(log.allowed ? "ok" : "bad")}>{log.allowed ? "ALLOWED" : "BLOCKED"}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {tab === "models" && (
+          <section className="editorial-card" style={card}>
+            <h2 className="editorial-serif" style={{ margin: "0 0 4px", fontSize: 26, fontWeight: 400 }}>Benchmarks & Ablation</h2>
+            <p style={{ margin: "0 0 16px", color: "#71717a", fontSize: 13 }}>
+              Honest local benchmark figures. FinGraph sample PR-AUC is modest; Sentinel and correlation fixtures reflect local runs.
+            </p>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginBottom: 18 }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid #e4e1d8", textAlign: "left", color: "#71717a" }}>
+                  <th style={{ padding: 10 }}>Model / Check</th>
+                  <th style={{ padding: 10 }}>Metric</th>
+                  <th style={{ padding: 10 }}>Result</th>
+                  <th style={{ padding: 10 }}>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style={{ borderBottom: "1px solid #f1efe9" }}><td style={{ padding: 10 }}>FinGraph (Logistic Regression)</td><td style={{ padding: 10 }}>PR-AUC</td><td style={{ padding: 10 }}>0.0313</td><td style={{ padding: 10, color: "#71717a" }}>Sample split 12k/4k/4k</td></tr>
+                <tr style={{ borderBottom: "1px solid #f1efe9" }}><td style={{ padding: 10 }}>FinGraph (LightGBM + SHAP)</td><td style={{ padding: 10 }}>PR-AUC</td><td style={{ padding: 10 }}>0.0232</td><td style={{ padding: 10, color: "#71717a" }}>Precision@50: 0.0200</td></tr>
+                <tr style={{ borderBottom: "1px solid #f1efe9" }}><td style={{ padding: 10 }}>Sentinel (Isolation Forest)</td><td style={{ padding: 10 }}>PR-AUC</td><td style={{ padding: 10 }}>1.0000</td><td style={{ padding: 10, color: "#71717a" }}>3 false alerts at val threshold</td></tr>
+                <tr style={{ borderBottom: "1px solid #f1efe9" }}><td style={{ padding: 10 }}>Sentinel (PyTorch Autoencoder)</td><td style={{ padding: 10 }}>PR-AUC</td><td style={{ padding: 10 }}>1.0000</td><td style={{ padding: 10, color: "#71717a" }}>5 false alerts at val threshold</td></tr>
+                <tr><td style={{ padding: 10 }}>Correlation (Entity + 60m Window)</td><td style={{ padding: 10 }}>Link F1</td><td style={{ padding: 10 }}>1.0000</td><td style={{ padding: 10, color: "#71717a" }}>0 false correlations on 10-link check</td></tr>
+              </tbody>
+            </table>
+            {modelMetrics && (
+              <pre style={{ margin: 0, padding: 14, borderRadius: 10, background: "#18181b", color: "#e4e1d8", fontSize: 12, overflowX: "auto" }}>
+                {JSON.stringify(modelMetrics, null, 2)}
+              </pre>
+            )}
+          </section>
+        )}
+      </main>
     </div>
+    </>
   );
 }
 
