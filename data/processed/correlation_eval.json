@@ -1,0 +1,38 @@
+[
+  {
+    "predicted_links": 0,
+    "expected_links": 10,
+    "true_positives": 0,
+    "false_positives": 0,
+    "false_negatives": 10,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_correlation_rate": 0.0,
+    "mode": "baseline_no_correlation"
+  },
+  {
+    "predicted_links": 10,
+    "expected_links": 10,
+    "true_positives": 10,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_correlation_rate": 0.0,
+    "mode": "ablation_shared_entity_only"
+  },
+  {
+    "predicted_links": 10,
+    "expected_links": 10,
+    "true_positives": 10,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_correlation_rate": 0.0,
+    "mode": "shared_entity_and_60m_window"
+  }
+]

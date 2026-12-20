@@ -1,0 +1,22 @@
+[
+  {
+    "model": "isolation_forest",
+    "pr_auc": 1.0,
+    "recall_at_fpr_0.05": 1.0,
+    "fpr_0.05_threshold": 0.082453,
+    "val_threshold": 0.082269,
+    "false_alerts_at_val_thresh": 3,
+    "train_time_sec": 0.0721,
+    "note": "Anomaly scores flag deviations from learned normal baseline, not guaranteed zero-day proof."
+  },
+  {
+    "model": "pytorch_autoencoder",
+    "pr_auc": 1.0,
+    "recall_at_fpr_0.05": 1.0,
+    "fpr_0.05_threshold": 2.453509,
+    "val_threshold": 2.144459,
+    "false_alerts_at_val_thresh": 5,
+    "train_time_sec": 0.1247,
+    "note": "Anomaly scores flag deviations from learned normal baseline, not guaranteed zero-day proof."
+  }
+]

@@ -1,0 +1,172 @@
+{
+  "metrics": [
+    {
+      "model": "rules_baseline",
+      "pr_auc": 1.0,
+      "precision_at_k": 0.2,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    {
+      "model": "logistic_regression_baseline",
+      "pr_auc": 1.0,
+      "precision_at_k": 0.2,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    {
+      "model": "lightgbm_fingraph",
+      "pr_auc": 0.2,
+      "precision_at_k": 0.2,
+      "precision": 0.0,
+      "recall": 0.0
+    }
+  ],
+  "sample_explanations": [
+    {
+      "top_features": [
+        {
+          "feature": "step",
+          "value": 41.0,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "amount",
+          "value": 285732.6530612245,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 285806.1224489796,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 81706.1224489796,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud."
+    },
+    {
+      "top_features": [
+        {
+          "feature": "step",
+          "value": 42.0,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "amount",
+          "value": 292873.4693877551,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 292938.7755102041,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 83738.77551020408,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud."
+    },
+    {
+      "top_features": [
+        {
+          "feature": "step",
+          "value": 43.0,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "amount",
+          "value": 300014.2857142857,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 300071.4285714286,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 0.0,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud."
+    },
+    {
+      "top_features": [
+        {
+          "feature": "step",
+          "value": 44.0,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "amount",
+          "value": 307155.10204081633,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 307204.0816326531,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 87804.08163265306,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud."
+    },
+    {
+      "top_features": [
+        {
+          "feature": "step",
+          "value": 45.0,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "amount",
+          "value": 314295.9183673469,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 314336.7346938775,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 89836.73469387756,
+          "shap_value": 0.0,
+          "direction": "neutral"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud."
+    }
+  ]
+}

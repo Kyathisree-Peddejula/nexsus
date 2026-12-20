@@ -1,37 +1,15 @@
-﻿from pathlib import Path
+﻿import numpy as np
 import pandas as pd
-from sklearn.metrics import average_precision_score, confusion_matrix, precision_score, recall_score
 
+def score_rules_baseline(df: pd.DataFrame, high_amount_threshold: float = 200000.0) -> np.ndarray:
+    amount = pd.to_numeric(df['amount'], errors='coerce').fillna(0.0) if 'amount' in df.columns else pd.Series(0.0, index=df.index)
+    old_orig = pd.to_numeric(df['oldbalanceOrg'], errors='coerce') if 'oldbalanceOrg' in df.columns else pd.Series(np.nan, index=df.index)
+    new_orig = pd.to_numeric(df['newbalanceOrig'], errors='coerce') if 'newbalanceOrig' in df.columns else pd.Series(np.nan, index=df.index)
+    tx_type = df['type'].astype(str).str.upper() if 'type' in df.columns else pd.Series('', index=df.index)
 
-def score_rules(df: pd.DataFrame, high_amount_threshold: float = 100000.0) -> pd.Series:
-    """Simple transparent baseline rule: flag large TRANSFER or CASH_OUT transactions."""
-    is_risky_type = df["type"].isin(["TRANSFER", "CASH_OUT"])
-    is_large_amount = df["amount"] >= high_amount_threshold
-    return (is_risky_type & is_large_amount).astype(int)
+    high_amt_flag = (amount >= high_amount_threshold).astype(float)
+    drained_flag = ((old_orig > 0) & (new_orig <= 1e-6)).astype(float)
+    risky_type_flag = tx_type.isin(['TRANSFER', 'CASH_OUT']).astype(float)
 
-
-def run_rules_baseline(csv_path: Path = Path("data/sample/paysim_sample.csv")) -> None:
-    df = pd.read_csv(csv_path)
-    y_true = df["isFraud"].astype(int)
-    y_pred = score_rules(df)
-
-    # Use amount normalized by max as a simple continuous score for PR-AUC comparison
-    raw_score = df["amount"] / df["amount"].max()
-
-    precision = precision_score(y_true, y_pred, zero_division=0)
-    recall = recall_score(y_true, y_pred, zero_division=0)
-    pr_auc = average_precision_score(y_true, raw_score)
-    cm = confusion_matrix(y_true, y_pred)
-
-    print("=== FinGraph Rules Baseline Results ===")
-    print(f"Rows evaluated : {len(df):,}")
-    print(f"Flagged alerts : {int(y_pred.sum()):,}")
-    print(f"Precision      : {precision:.4f}")
-    print(f"Recall         : {recall:.4f}")
-    print(f"PR-AUC         : {pr_auc:.4f}")
-    print("Confusion Matrix [TN, FP; FN, TP]:")
-    print(cm)
-
-
-if __name__ == "__main__":
-    run_rules_baseline()
+    raw_score = 0.45 * high_amt_flag + 0.40 * drained_flag + 0.15 * risky_type_flag
+    return np.clip(raw_score, 0.0, 1.0).to_numpy(dtype=float)
