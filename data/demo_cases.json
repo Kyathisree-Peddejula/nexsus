@@ -1,0 +1,22 @@
+{
+  "CASE-001": {
+    "case_id": "CASE-001",
+    "title": "Synthetic payment + flow correlation (DEMO)",
+    "incident_ids": [
+      "INC-001",
+      "INC-002"
+    ],
+    "entities": [
+      {
+        "entity": "198.51.100.42",
+        "type": "ip",
+        "synthetic": true
+      },
+      {
+        "entity": "ACCT-9001",
+        "type": "account",
+        "synthetic": false
+      }
+    ]
+  }
+}

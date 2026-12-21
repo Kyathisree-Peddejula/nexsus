@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "documents": [
+    {"document_id": "nexsus-scoring-fields", "title": "NEXSUS Scoring & Incident Fields", "publisher": "NEXSUS Repo", "url": "local://docs/knowledge/scoring-and-fields.md", "date": "2026-12-21", "version": "1.0.0", "licence": "REPO-OWNER", "file_path": "docs/knowledge/scoring-and-fields.md"},
+    {"document_id": "nexsus-correlation-rules", "title": "Correlation Rules & Synthetic Links", "publisher": "NEXSUS Repo", "url": "local://docs/knowledge/correlation-rules.md", "date": "2026-12-21", "version": "1.0.0", "licence": "REPO-OWNER", "file_path": "docs/knowledge/correlation-rules.md"},
+    {"document_id": "nexsus-policy-guardrails", "title": "Deterministic Policy Layer", "publisher": "NEXSUS Repo", "url": "local://docs/knowledge/policy-guardrails.md", "date": "2026-12-21", "version": "1.0.0", "licence": "REPO-OWNER", "file_path": "docs/knowledge/policy-guardrails.md"},
+    {"document_id": "nexsus-investigator-citations", "title": "Investigator Grounding & Abstention", "publisher": "NEXSUS Repo", "url": "local://docs/knowledge/investigator-citations.md", "date": "2026-12-21", "version": "1.0.0", "licence": "REPO-OWNER", "file_path": "docs/knowledge/investigator-citations.md"}
+  ]
+}

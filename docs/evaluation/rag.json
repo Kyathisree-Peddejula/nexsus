@@ -1,0 +1,158 @@
+{
+  "total_queries": 20,
+  "recall_at_3": 0.8667,
+  "recall_at_5": 0.8667,
+  "abstention_rate_oos": 1.0,
+  "results": [
+    {
+      "query": "How are incidents mapped across domains?",
+      "in_scope": true,
+      "expected": "nexsus-scoring-fields",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "What does FinGraph score?",
+      "in_scope": true,
+      "expected": "nexsus-scoring-fields",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "What does Sentinel score?",
+      "in_scope": true,
+      "expected": "nexsus-scoring-fields",
+      "hit3": false,
+      "hit5": false,
+      "status": "insufficient_support"
+    },
+    {
+      "query": "What are event_id and entity_refs?",
+      "in_scope": true,
+      "expected": "nexsus-scoring-fields",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "How do payment fraud alerts differ from network alerts?",
+      "in_scope": true,
+      "expected": "nexsus-scoring-fields",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "How are cases correlated?",
+      "in_scope": true,
+      "expected": "nexsus-correlation-rules",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "Are cross-domain links synthetic?",
+      "in_scope": true,
+      "expected": "nexsus-correlation-rules",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "How should synthetic links stay labelled?",
+      "in_scope": true,
+      "expected": "nexsus-correlation-rules",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "What time window groups incidents?",
+      "in_scope": true,
+      "expected": "nexsus-correlation-rules",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "Which actions are blocked by policy?",
+      "in_scope": true,
+      "expected": "nexsus-policy-guardrails",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "Is block_ip allowed?",
+      "in_scope": true,
+      "expected": "nexsus-policy-guardrails",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "Does policy run outside the LLM?",
+      "in_scope": true,
+      "expected": "nexsus-policy-guardrails",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "When is human approval required?",
+      "in_scope": true,
+      "expected": "nexsus-policy-guardrails",
+      "hit3": false,
+      "hit5": false,
+      "status": "insufficient_support"
+    },
+    {
+      "query": "What happens if evidence is below threshold?",
+      "in_scope": true,
+      "expected": "nexsus-investigator-citations",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "What must every claim cite?",
+      "in_scope": true,
+      "expected": "nexsus-investigator-citations",
+      "hit3": true,
+      "hit5": true,
+      "status": "ok"
+    },
+    {
+      "query": "Best chocolate chip cookie baking temperature?",
+      "in_scope": false,
+      "abstained": true,
+      "top_score": 0.0
+    },
+    {
+      "query": "Current Premier League standings?",
+      "in_scope": false,
+      "abstained": true,
+      "top_score": 0.1296
+    },
+    {
+      "query": "Live balance of customer account 999?",
+      "in_scope": false,
+      "abstained": true,
+      "top_score": 0.1835
+    },
+    {
+      "query": "How to SSH into production router?",
+      "in_scope": false,
+      "abstained": true,
+      "top_score": 0.0479
+    },
+    {
+      "query": "Who won the 1998 World Cup?",
+      "in_scope": false,
+      "abstained": true,
+      "top_score": 0.1046
+    }
+  ]
+}

@@ -1,98 +1,35 @@
-﻿from dataclasses import dataclass
+from __future__ import annotations
+from pathlib import Path
 from typing import Any
+import chromadb
+from sentence_transformers import SentenceTransformer
 
-from backend.app.policies.guardrails import sanitize_untrusted_text
+ROOT = Path(__file__).resolve().parents[3]
+CHROMA_DIR = ROOT / "data/chroma_knowledge"
+MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+DEFAULT_THRESHOLD = 0.35
 
+_model: SentenceTransformer | None = None
 
-@dataclass(frozen=True)
-class KnowledgeChunk:
-    doc_id: str
-    title: str
-    section: str
-    text: str
+def _get_model() -> SentenceTransformer:
+    global _model
+    if _model is None:
+        _model = SentenceTransformer(MODEL_NAME)
+    return _model
 
-
-DEFAULT_CORPUS: list[KnowledgeChunk] = [
-    KnowledgeChunk(
-        doc_id="doc-101",
-        title="NEXSUS Correlation & Synthetic Link Guide",
-        section="Entity Correlation Rules",
-        text=(
-            "Incidents sharing a canonical entity within a configured time window form a candidate case. "
-            "Cross-domain links using synthetic mappings are explicitly flagged as synthetic and are not "
-            "real-world identity proof."
-        ),
-    ),
-    KnowledgeChunk(
-        doc_id="doc-102",
-        title="Fraud & Network Triage Playbook",
-        section="Response Steps",
-        text=(
-            "For high-score fraud transfers paired with anomalous network flows, inspect source records, "
-            "check SHAP feature contributions as model behavior rather than causation, and route reversible "
-            "review tasks for human approval."
-        ),
-    ),
-    KnowledgeChunk(
-        doc_id="doc-103",
-        title="Model Score & Anomaly Interpretation",
-        section="Scoring Caveats",
-        text=(
-            "Un-calibrated ML risk scores and autoencoder reconstruction errors indicate deviation or risk "
-            "priority rather than calibrated probability or confirmed malicious intent."
-        ),
-    ),
-]
-
-
-class ThreatIntelRetriever:
-    def __init__(self, chunks: list[KnowledgeChunk] | None = None, min_score: float = 0.15) -> None:
-        self.chunks = chunks if chunks is not None else list(DEFAULT_CORPUS)
-        self.min_score = min_score
-
-    def search(self, query: str, top_k: int = 3) -> dict[str, Any]:
-        terms = {t.strip(".,?!:;()[]\"'").lower() for t in query.split() if len(t.strip(".,?!:;()[]\"'")) > 2}
-        scored: list[tuple[float, KnowledgeChunk]] = []
-
-        for chunk in self.chunks:
-            words = {w.strip(".,?!:;()[]\"'").lower() for w in f"{chunk.title} {chunk.section} {chunk.text}".split()}
-            if not terms:
-                score = 0.0
-            else:
-                overlap = len(terms & words)
-                score = overlap / max(1, len(terms))
-            if score >= self.min_score:
-                scored.append((round(score, 4), chunk))
-
-        scored.sort(key=lambda item: item[0], reverse=True)
-        top = scored[:top_k]
-
-        if not top:
-            return {
-                "sufficient_evidence": False,
-                "abstention_reason": "No retrieved playbook passage met the relevance threshold.",
-                "passages": [],
-            }
-
-        passages: list[dict[str, Any]] = []
-        any_injection_flagged = False
-        for score, ch in top:
-            clean_text, flagged = sanitize_untrusted_text(ch.text)
-            any_injection_flagged = any_injection_flagged or flagged
-            passages.append(
-                {
-                    "doc_id": ch.doc_id,
-                    "title": ch.title,
-                    "section": ch.section,
-                    "relevance_score": score,
-                    "text": clean_text,
-                    "injection_sanitized": flagged,
-                }
-            )
-
-        return {
-            "sufficient_evidence": True,
-            "abstention_reason": None,
-            "prompt_injection_detected": any_injection_flagged,
-            "passages": passages,
-        }
+def search_knowledge(query: str, k: int = 5, min_score: float = DEFAULT_THRESHOLD) -> dict[str, Any]:
+    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+    col = client.get_or_create_collection(name="nexsus_knowledge", metadata={"hnsw:space": "cosine"})
+    if col.count() == 0:
+        return {"status": "insufficient_support", "top_score": 0.0, "passages": []}
+    q_emb = _get_model().encode([query], normalize_embeddings=True).tolist()
+    res = col.query(query_embeddings=q_emb, n_results=min(k, col.count()), include=["documents", "metadatas", "distances"])
+    passages = []
+    for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0]):
+        score = max(0.0, min(1.0, 1.0 - float(dist)))
+        passages.append({"text": doc, "relevance_score": round(score, 4), "metadata": meta})
+    top_score = passages[0]["relevance_score"] if passages else 0.0
+    kept = [p for p in passages if p["relevance_score"] >= min_score]
+    if not kept:
+        return {"status": "insufficient_support", "top_score": top_score, "passages": []}
+    return {"status": "ok", "top_score": top_score, "passages": kept}

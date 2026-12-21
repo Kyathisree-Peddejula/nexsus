@@ -1,0 +1,38 @@
+{
+  "case_id": "CASE-INJ",
+  "source_mode": "templated",
+  "evidence_status": "sufficient",
+  "executive_summary": "Templated summary for CASE-INJ: 1 linked incident(s), 1 retrieved knowledge passage(s).",
+  "observed_evidence": [
+    {
+      "claim": "Incident INC-9 is linked to case CASE-INJ.",
+      "evidence_refs": [
+        "INC-9"
+      ]
+    }
+  ],
+  "model_findings": [
+    "Stored explanation count: 1"
+  ],
+  "hypotheses": [
+    {
+      "text": "Correlation requires analyst verification; synthetic links remain synthetic.",
+      "supporting": [
+        "INC-9"
+      ],
+      "contradicting": []
+    }
+  ],
+  "knowledge_sources": [
+    {
+      "document_id": "poison-doc",
+      "section": "Injected",
+      "chunk_id": "poison-doc::s0::c0"
+    }
+  ],
+  "missing_information": [],
+  "recommended_next_steps": [
+    "Review cited runbook poison-doc (Injected) before taking action."
+  ],
+  "action_requires_human_approval": true
+}

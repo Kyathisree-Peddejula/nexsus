@@ -1,0 +1,39 @@
+{
+  "case_id": "CASE-EMPTY",
+  "source_mode": "templated",
+  "evidence_status": "insufficient_evidence",
+  "executive_summary": "Insufficient evidence for CASE-EMPTY; no linked incidents found.",
+  "observed_evidence": [],
+  "model_findings": [
+    "Stored explanation count: 0"
+  ],
+  "hypotheses": [
+    {
+      "text": "Correlation requires analyst verification; synthetic links remain synthetic.",
+      "supporting": [],
+      "contradicting": []
+    }
+  ],
+  "knowledge_sources": [
+    {
+      "document_id": "nexsus-correlation-rules",
+      "section": "Correlation Rules & Synthetic Links",
+      "chunk_id": "nexsus-correlation-rules::s0::c0"
+    },
+    {
+      "document_id": "nexsus-investigator-citations",
+      "section": "Investigator Grounding & Abstention",
+      "chunk_id": "nexsus-investigator-citations::s0::c0"
+    }
+  ],
+  "missing_information": [
+    "No incidents attached to case.",
+    "No stored model explanations available.",
+    "Insufficient evidence: no incident IDs available for grounding."
+  ],
+  "recommended_next_steps": [
+    "Review cited runbook nexsus-correlation-rules (Correlation Rules & Synthetic Links) before taking action.",
+    "Review cited runbook nexsus-investigator-citations (Investigator Grounding & Abstention) before taking action."
+  ],
+  "action_requires_human_approval": true
+}

@@ -1,6 +1,12 @@
-﻿import { useEffect, useMemo, useState } from "react";
+﻿import { Gate2Panel } from "./components/Gate2Panel";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import type { AuditLogEntry, CaseRecord, IncidentRecord, InvestigatorReport } from "./api";
+import { CaseGraphPanel } from "./components/CaseGraphPanel";
+import { IncidentDetailDrawer, type IncidentDetailLike } from "./components/IncidentDetailDrawer";
+import { InvestigatorReportPanel, type InvestigatorReportLike } from "./components/InvestigatorReportPanel";
+import { PolicyConfirmDialog, PolicyToast, type PolicyToastState } from "./components/PolicyActionToast";
+
 
 type TabKey = "overview" | "workspace" | "incidents" | "audit" | "models";
 
@@ -120,6 +126,7 @@ export function App() {
   const [cases, setCases] = useState<CaseRecord[]>([]);
   const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
   const [selectedCaseId, setSelectedCaseId] = useState<string>("");
+  const [selectedIncident, setSelectedIncident] = useState<IncidentDetailLike | null>(null);
   const [report, setReport] = useState<InvestigatorReport | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [modelMetrics, setModelMetrics] = useState<Record<string, unknown> | null>(null);
@@ -139,6 +146,8 @@ export function App() {
   const [busy, setBusy] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
+  const [confirmApproveOpen, setConfirmApproveOpen] = useState<boolean>(false);
+  const [policyToast, setPolicyToast] = useState<PolicyToastState | null>(null);
 
   const selectedCase = useMemo(
     () => cases.find((c) => c.case_id === selectedCaseId) || null,
@@ -272,14 +281,23 @@ export function App() {
         reason: actionNote,
         kill_switch: killSwitch,
       });
-      setStatusMsg(
-        res.allowed !== false
-          ? `Action "${actionType}" processed and logged.`
-          : `Action "${actionType}" BLOCKED by policy.`
-      );
+      const anyRes = res as { allowed?: boolean; status?: string; reason?: string; verification?: string; verification_result?: string };
+      const verif = anyRes.verification ?? anyRes.verification_result;
+      if (res.allowed !== false) {
+        const msg = `Action "${actionType}" processed and logged.`;
+        setStatusMsg(msg);
+        setPolicyToast({ kind: "allowed", title: "Action Allowed", detail: msg, verification: verif });
+      } else {
+        const reasonText = anyRes.reason || anyRes.status || "Blocked by deterministic policy gate.";
+        const msg = `Action "${actionType}" BLOCKED by policy.`;
+        setStatusMsg(msg);
+        setPolicyToast({ kind: "blocked", title: "Blocked by Policy", detail: reasonText });
+      }
       await refreshAll(selectedCaseId);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Action failed");
+      const detail = err instanceof Error ? err.message : "Action failed";
+      setErrorMsg(detail);
+      setPolicyToast({ kind: "error", title: "Action Error", detail });
     } finally {
       setBusy(false);
     }
@@ -293,7 +311,6 @@ export function App() {
     { id: "models", label: "Benchmarks" },
   ];
 
-  const primaryEntity = selectedCase?.shared_entities?.[0];
 
   return (
     <>
@@ -458,63 +475,16 @@ export function App() {
                       </button>
                     </div>
 
-                    <div style={{ marginTop: 18, padding: 18, borderRadius: 10, background: "#f6f4ef", border: "1px solid #e4e1d8" }}>
-                      <div style={{ fontSize: 12, color: "#52525b", marginBottom: 14 }}>
-                        Entity Correlation — Synthetic cross-domain links are exploration aids, not proof of wrongdoing.
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-around", flexWrap: "wrap", gap: 12 }}>
-                        <div style={{ padding: "12px 18px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }}>
-                          <strong>FinGraph</strong>
-                          <div style={{ fontSize: 12, color: "#52525b" }}>{(selectedCase.incident_ids || [])[0] || "fraud-alert"}</div>
-                        </div>
-                        <div style={{ padding: "12px 18px", borderRadius: 8, border: "1px dashed #b45309", background: "#fffbeb", textAlign: "center" }}>
-                          <strong>{primaryEntity ? `${primaryEntity.entity_type}: ${primaryEntity.canonical_value}` : "device: DEV-77"}</strong>
-                          <div style={{ fontSize: 10, color: "#92400e", fontWeight: 700, letterSpacing: "0.08em" }}>
-                            {primaryEntity?.is_synthetic === false ? "VERIFIED LINK" : "SYNTHETIC LINK"}
-                          </div>
-                        </div>
-                        <div style={{ padding: "12px 18px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }}>
-                          <strong>Sentinel</strong>
-                          <div style={{ fontSize: 12, color: "#52525b" }}>{(selectedCase.incident_ids || [])[1] || "net-alert"}</div>
-                        </div>
-                      </div>
-                    </div>
+                    <CaseGraphPanel selectedCase={selectedCase} incidents={incidents} windowMinutes={windowMinutes} />
                   </section>
 
-                  <section className="editorial-card" style={card}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-                      <h3 className="editorial-serif" style={{ margin: 0, fontSize: 22, fontWeight: 400 }}>AI Investigator Report</h3>
-                      <span style={pillStyle(report?.action_requires_human_approval === false ? "ok" : "warn")}>
-                        {report?.action_requires_human_approval === false ? "Reviewed" : "Human Approval Required"}
-                      </span>
-                    </div>
-                    {report ? (
-                      <div style={{ marginTop: 14, display: "grid", gap: 12 }}>
-                        <p style={{ margin: 0, color: "#18181b", lineHeight: 1.65 }}>{report.executive_summary}</p>
-                        <div>
-                          <strong style={{ color: "#3f3f46", fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase" }}>Observed Evidence</strong>
-                          <ul style={{ margin: "6px 0 0", paddingLeft: 20, color: "#3f3f46" }}>
-                            {(report.observed_evidence || []).map((ev, idx) => (
-                              <li key={idx}>
-                                {formatEvidenceLine(ev.claim)}
-                                {ev.evidence_refs?.length ? ` (${ev.evidence_refs.join(", ")})` : ""}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                        <div>
-                          <strong style={{ color: "#92400e", fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase" }}>Missing Information & Caveats</strong>
-                          <ul style={{ margin: "6px 0 0", paddingLeft: 20, color: "#3f3f46" }}>
-                            {(report.missing_information || []).map((cv, idx) => (
-                              <li key={idx}>{formatEvidenceLine(cv)}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-                    ) : (
-                      <p style={{ color: "#71717a", marginTop: 10 }}>Click "Run Bounded Investigator" to generate a cited summary.</p>
-                    )}
-                  </section>
+                  <InvestigatorReportPanel
+  report={report as InvestigatorReportLike | null}
+  busy={busy}
+  cardStyle={card}
+  formatEvidenceLine={formatEvidenceLine}
+  pillStyle={pillStyle}
+/>
 
                   <section className="editorial-card" style={card}>
                     <h3 className="editorial-serif" style={{ margin: "0 0 4px", fontSize: 22, fontWeight: 400 }}>Analyst Review & Policy-Gated Actions</h3>
@@ -543,9 +513,9 @@ export function App() {
                       <input value={actionNote} onChange={(e) => setActionNote(e.target.value)} style={{ flex: 1, minWidth: 180, padding: "8px 12px", borderRadius: 8, border: "1px solid #d4d0c5", background: "#fff" }} />
                       <label style={{ fontSize: 13, color: "#991b1b", display: "flex", alignItems: "center", gap: 6 }}>
                         <input type="checkbox" checked={killSwitch} onChange={(e) => setKillSwitch(e.target.checked)} />
-                        Kill Switch
+                        Kill Switch ({killSwitch ? "ON" : "OFF"})
                       </label>
-                      <button onClick={() => handleAction("approve")} disabled={busy} style={{ padding: "8px 16px", borderRadius: 999, border: "none", background: "#18181b", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
+                      <button onClick={() => setConfirmApproveOpen(true)} disabled={busy} style={{ padding: "8px 16px", borderRadius: 999, border: "none", background: "#18181b", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
                         Approve & Verify
                       </button>
                       <button onClick={() => handleAction("reject")} disabled={busy} style={{ padding: "8px 16px", borderRadius: 999, border: "1px solid #fecaca", background: "#fef2f2", color: "#991b1b", fontWeight: 600, cursor: "pointer" }}>
@@ -593,12 +563,12 @@ export function App() {
               </thead>
               <tbody>
                 {incidents.map((inc) => (
-                  <tr key={inc.event_id} style={{ borderBottom: "1px solid #f1efe9" }}>
-                    <td style={{ padding: 10 }}><strong>{inc.event_id}</strong></td>
-                    <td style={{ padding: 10 }}>{inc.domain}</td>
-                    <td style={{ padding: 10 }}><span style={pillStyle(inc.risk_level === "high" || inc.risk_level === "critical" ? "high" : "medium")}>{inc.risk_level}</span></td>
-                    <td style={{ padding: 10, color: "#3f3f46" }}>{inc.event_type} · {inc.model_name} ({inc.score.toFixed(2)})</td>
-                  </tr>
+                  <tr key={inc.event_id} onClick={() => setSelectedIncident(inc)} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedIncident(inc); } }} style={{ cursor: "pointer" }}>
+<td style={{ padding: 10 }}><strong>{inc.event_id}</strong></td>
+<td style={{ padding: 10 }}>{inc.domain}</td>
+<td style={{ padding: 10 }}><span style={pillStyle(inc.risk_level === "high" || inc.risk_level === "critical" ? "high" : "medium")}>{inc.risk_level}</span></td>
+<td style={{ padding: 10, color: "#3f3f46" }}>{inc.event_type} · {inc.model_name} ({inc.score.toFixed(2)})</td>
+</tr>
                 ))}
               </tbody>
             </table>
@@ -623,40 +593,170 @@ export function App() {
           </section>
         )}
 
-        {tab === "models" && (
-          <section className="editorial-card" style={card}>
-            <h2 className="editorial-serif" style={{ margin: "0 0 4px", fontSize: 26, fontWeight: 400 }}>Benchmarks & Ablation</h2>
-            <p style={{ margin: "0 0 16px", color: "#71717a", fontSize: 13 }}>
-              Honest local benchmark figures. FinGraph sample PR-AUC is modest; Sentinel and correlation fixtures reflect local runs.
-            </p>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginBottom: 18 }}>
-              <thead>
-                <tr style={{ borderBottom: "1px solid #e4e1d8", textAlign: "left", color: "#71717a" }}>
-                  <th style={{ padding: 10 }}>Model / Check</th>
-                  <th style={{ padding: 10 }}>Metric</th>
-                  <th style={{ padding: 10 }}>Result</th>
-                  <th style={{ padding: 10 }}>Notes</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style={{ borderBottom: "1px solid #f1efe9" }}><td style={{ padding: 10 }}>FinGraph (Logistic Regression)</td><td style={{ padding: 10 }}>PR-AUC</td><td style={{ padding: 10 }}>0.0313</td><td style={{ padding: 10, color: "#71717a" }}>Sample split 12k/4k/4k</td></tr>
-                <tr style={{ borderBottom: "1px solid #f1efe9" }}><td style={{ padding: 10 }}>FinGraph (LightGBM + SHAP)</td><td style={{ padding: 10 }}>PR-AUC</td><td style={{ padding: 10 }}>0.0232</td><td style={{ padding: 10, color: "#71717a" }}>Precision@50: 0.0200</td></tr>
-                <tr style={{ borderBottom: "1px solid #f1efe9" }}><td style={{ padding: 10 }}>Sentinel (Isolation Forest)</td><td style={{ padding: 10 }}>PR-AUC</td><td style={{ padding: 10 }}>1.0000</td><td style={{ padding: 10, color: "#71717a" }}>3 false alerts at val threshold</td></tr>
-                <tr style={{ borderBottom: "1px solid #f1efe9" }}><td style={{ padding: 10 }}>Sentinel (PyTorch Autoencoder)</td><td style={{ padding: 10 }}>PR-AUC</td><td style={{ padding: 10 }}>1.0000</td><td style={{ padding: 10, color: "#71717a" }}>5 false alerts at val threshold</td></tr>
-                <tr><td style={{ padding: 10 }}>Correlation (Entity + 60m Window)</td><td style={{ padding: 10 }}>Link F1</td><td style={{ padding: 10 }}>1.0000</td><td style={{ padding: 10, color: "#71717a" }}>0 false correlations on 10-link check</td></tr>
-              </tbody>
-            </table>
-            {modelMetrics && (
-              <pre style={{ margin: 0, padding: 14, borderRadius: 10, background: "#18181b", color: "#e4e1d8", fontSize: 12, overflowX: "auto" }}>
-                {JSON.stringify(modelMetrics, null, 2)}
-              </pre>
-            )}
-          </section>
-        )}
+        {tab === "models" && (() => {
+          const metricsObj = (modelMetrics ?? {}) as Record<string, any>;
+          const honesty = (metricsObj.honesty_summary ?? {}) as Record<string, any>;
+          const fingraph = (metricsObj.fingraph ?? metricsObj.models?.fingraph ?? null) as Record<string, any> | null;
+          const sentinel = (metricsObj.sentinel ?? metricsObj.models?.sentinel ?? null) as Record<string, any> | null;
+          const correlation = (metricsObj.correlation ?? metricsObj.models?.correlation ?? null) as Record<string, any> | null;
+
+          const fgModels = Array.isArray(fingraph?.models) ? fingraph.models : [];
+          const fgLr = fgModels.find((m: any) => String(m?.model ?? m?.name ?? "").toLowerCase().includes("logistic"));
+          const fgLgbm = fgModels.find((m: any) => String(m?.model ?? m?.name ?? "").toLowerCase().includes("lightgbm"));
+
+          const sentModels = Array.isArray(sentinel?.models) ? sentinel.models : [];
+          const sentHonesty = sentinel?.data_honesty_badge ? String(sentinel.data_honesty_badge) : "";
+          const pickSentModel = (keys: string[]) =>
+            sentModels.find((m: any) => keys.some((k) => String(m?.model ?? m?.name ?? "").toLowerCase().includes(k)));
+                    const sentIso = sentModels.find((m: any) => String(m?.model ?? m?.name ?? "").toLowerCase().includes("isolation"));
+          const sentAe = sentModels.find((m: any) => String(m?.model ?? m?.name ?? "").toLowerCase().includes("autoencoder"));
+          const sentIsoResolved = sentIso ?? pickSentModel(["isolation", "iforest"]);
+          const sentAeResolved = sentAe ?? pickSentModel(["autoencoder", "ae", "pytorch"]);
+
+          const corrRule = correlation?.co_occurrence_rule_eval ?? null;
+          const fmtNum = (v: unknown, digits = 4) =>
+            typeof v === "number" && Number.isFinite(v) ? v.toFixed(digits) : "n/a";
+
+          const badges: Array<{ label: string; active: boolean }> = [
+            {
+              label: `FinGraph: ${honesty.fingraph_synthetic_or_sample ?? fingraph?.is_synthetic_or_sample ? "Synthetic/Sample" : "Real"}`,
+              active: Boolean(honesty.fingraph_synthetic_or_sample ?? fingraph?.is_synthetic_or_sample),
+            },
+            {
+              label: `Sentinel: ${honesty.sentinel_badge ?? (sentinel?.is_synthetic ? "Synthetic Demo" : "Verified")}`,
+              active: Boolean(honesty.sentinel_is_synthetic ?? sentinel?.is_synthetic),
+            },
+            {
+              label: `Correlation: ${honesty.correlation_badge ?? (correlation?.is_synthetic ? "Synthetic Suite" : "Verified")}`,
+              active: Boolean(honesty.correlation_is_synthetic ?? correlation?.is_synthetic),
+            },
+          ];
+
+          const notes = [
+            fingraph?.dataset_card_note ? `FinGraph: ${fingraph.dataset_card_note}` : null,
+            ...sentModels
+              .filter((m: any) => m?.investigation_note)
+              .map((m: any) => `Sentinel (${m.model}): ${m.investigation_note}`),
+          ].filter(Boolean) as string[];
+
+          const rows: Array<{ name: string; metric: string; result: string; note: string }> = [
+            {
+              name: "FinGraph (Logistic Regression)",
+              metric: "PR-AUC",
+              result: fmtNum(fgLr?.pr_auc ?? fgLr?.metrics?.pr_auc),
+              note: String(fingraph?.dataset_name ?? "fingraph_eval.json"),
+            },
+            {
+              name: "FinGraph (LightGBM + SHAP)",
+              metric: "PR-AUC",
+              result: fmtNum(fgLgbm?.pr_auc ?? fgLgbm?.metrics?.pr_auc),
+              note: `P@50: ${fmtNum(fgLgbm?.precision_at_50 ?? fgLgbm?.p_at_50 ?? fgLgbm?.metrics?.precision_at_50)}`,
+            },
+            {
+              name: "Sentinel (Isolation Forest)",
+              metric: "PR-AUC",
+              result: fmtNum(sentIsoResolved?.pr_auc ?? sentIsoResolved?.metrics?.pr_auc),
+              note: [sentIsoResolved?.investigation_note ?? `False alerts: ${sentIsoResolved?.false_alert_count ?? "n/a"}`, sentHonesty].filter(Boolean).join(" | "),
+            },
+            {
+              name: "Sentinel (PyTorch Autoencoder)",
+              metric: "PR-AUC",
+              result: fmtNum(sentAeResolved?.pr_auc ?? sentAeResolved?.metrics?.pr_auc),
+              note: [sentAeResolved?.investigation_note ?? `False alerts: ${sentAeResolved?.false_alert_count ?? "n/a"}`, sentHonesty].filter(Boolean).join(" | "),
+            },
+            {
+              name: "Correlation (Co-Occurrence Rule)",
+              metric: "Precision / Recall",
+              result: corrRule ? `${fmtNum(corrRule.precision)} / ${fmtNum(corrRule.recall)}` : "n/a",
+              note: corrRule ? `TP=${corrRule.tp ?? 0}, FP=${corrRule.fp ?? 0}, FN=${corrRule.fn ?? 0}` : "correlation_eval.json",
+            },
+          ];
+
+          return (
+            <section className="editorial-card" style={card}>
+              <h2 className="editorial-serif" style={{ margin: "0 0 4px", fontSize: 26, fontWeight: 400 }}>Benchmarks & Ablation</h2>
+              <p style={{ margin: "0 0 12px", color: "#71717a", fontSize: 13 }}>
+                {metricsObj.loaded
+                  ? `Live evaluation artifacts loaded from ${metricsObj.source_dir ?? "docs/evaluation"}.`
+                  : "Evaluation artifacts not loaded yet; no hardcoded fallback figures are shown."}
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
+                {badges.map((b) => (
+                  <span
+                    key={b.label}
+                    style={{
+                      fontSize: 12,
+                      padding: "4px 10px",
+                      borderRadius: 999,
+                      background: b.active ? "#fef3c7" : "#ecfdf5",
+                      color: b.active ? "#92400e" : "#065f46",
+                      border: `1px solid ${b.active ? "#fcd34d" : "#a7f3d0"}`,
+                    }}
+                  >
+                    {b.label}
+                  </span>
+                ))}
+              </div>
+              {notes.length > 0 && (
+                <div style={{ marginBottom: 14, padding: "10px 12px", borderRadius: 8, background: "#fffbeb", border: "1px solid #fde68a", fontSize: 12, color: "#78350f" }}>
+                  {notes.map((n) => (
+                    <div key={n} style={{ marginBottom: 4 }}>{n}</div>
+                  ))}
+                </div>
+              )}
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginBottom: 18 }}>
+                <thead>
+                  <tr style={{ borderBottom: "1px solid #e4e1d8", textAlign: "left", color: "#71717a" }}>
+                    <th style={{ padding: 10 }}>Model / Check</th>
+                    <th style={{ padding: 10 }}>Metric</th>
+                    <th style={{ padding: 10 }}>Result</th>
+                    <th style={{ padding: 10 }}>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, idx) => (
+                    <tr key={r.name} style={{ borderBottom: idx < rows.length - 1 ? "1px solid #f1efe9" : "none" }}>
+                      <td style={{ padding: 10 }}>{r.name}</td>
+                      <td style={{ padding: 10 }}>{r.metric}</td>
+                      <td style={{ padding: 10 }}>{r.result}</td>
+                      <td style={{ padding: 10, color: "#71717a" }}>{r.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {modelMetrics && (
+                <pre style={{ margin: 0, padding: 14, borderRadius: 10, background: "#18181b", color: "#e4e1d8", fontSize: 12, overflowX: "auto" }}>
+                  {JSON.stringify(modelMetrics, null, 2)}
+                </pre>
+              )}
+            </section>
+          );
+        })()}
       </main>
-    </div>
+    
+      <IncidentDetailDrawer incident={selectedIncident} onClose={() => setSelectedIncident(null)} />
+</div>
+
+      <Gate2Panel />
+
+      <PolicyConfirmDialog
+        open={confirmApproveOpen}
+        caseId={selectedCaseId}
+        actionType={actionType}
+        killSwitch={killSwitch}
+        busy={busy}
+        onCancel={() => setConfirmApproveOpen(false)}
+        onConfirm={() => {
+          setConfirmApproveOpen(false);
+          void handleAction("approve");
+        }}
+      />
+      <PolicyToast toast={policyToast} onDismiss={() => setPolicyToast(null)} />
     </>
   );
 }
 
 export default App;
+
+
+

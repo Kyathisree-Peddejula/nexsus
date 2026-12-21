@@ -1,0 +1,57 @@
+{
+  "suite_name": "nexsus_correlation_scenarios",
+  "is_synthetic": true,
+  "data_honesty_badge": "SYNTHETIC SCENARIO SUITE",
+  "random_seed": 42,
+  "total_events": 1250,
+  "scenarios": [
+    {
+      "name": "normal_baseline",
+      "expected_label": "BENIGN",
+      "rows": 250,
+      "fraud_rate": 0.004,
+      "anomaly_rate": 0.016,
+      "correlated_rate": 0.0
+    },
+    {
+      "name": "fingraph_only_fraud",
+      "expected_label": "FIN_ONLY",
+      "rows": 250,
+      "fraud_rate": 0.26,
+      "anomaly_rate": 0.016,
+      "correlated_rate": 0.008
+    },
+    {
+      "name": "sentinel_only_anomaly",
+      "expected_label": "SENTINEL_ONLY",
+      "rows": 250,
+      "fraud_rate": 0.044,
+      "anomaly_rate": 0.284,
+      "correlated_rate": 0.02
+    },
+    {
+      "name": "coordinated_campaign",
+      "expected_label": "CORRELATED_ATTACK",
+      "rows": 250,
+      "fraud_rate": 0.568,
+      "anomaly_rate": 0.536,
+      "correlated_rate": 0.328
+    },
+    {
+      "name": "noisy_overlap",
+      "expected_label": "AMBIGUOUS",
+      "rows": 250,
+      "fraud_rate": 0.2,
+      "anomaly_rate": 0.196,
+      "correlated_rate": 0.096
+    }
+  ],
+  "co_occurrence_rule_eval": {
+    "tp": 113,
+    "fp": 27,
+    "fn": 0,
+    "precision": 0.8071,
+    "recall": 1.0
+  },
+  "timestamp_utc": "2026-12-21T14:22:19.833175+00:00"
+}

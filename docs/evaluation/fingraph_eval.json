@@ -1,0 +1,517 @@
+{
+  "model_name": "fingraph_comparison",
+  "dataset_name": "PaySim-like synthetic fallback (no local CSV supplied)",
+  "is_synthetic_or_sample": true,
+  "documented_filter": {
+    "allowed_types": [
+      "TRANSFER",
+      "CASH_OUT"
+    ],
+    "type_summary_before_filter": {
+      "CASH_IN": {
+        "count": 1757,
+        "sum": 0
+      },
+      "CASH_OUT": {
+        "count": 3049,
+        "sum": 54
+      },
+      "DEBIT": {
+        "count": 1184,
+        "sum": 0
+      },
+      "PAYMENT": {
+        "count": 3644,
+        "sum": 0
+      },
+      "TRANSFER": {
+        "count": 2366,
+        "sum": 46
+      }
+    }
+  },
+  "dropped_columns": [
+    "isFlaggedFraud",
+    "isFraud",
+    "nameDest",
+    "nameOrig"
+  ],
+  "features": [
+    "step",
+    "amount",
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "errorBalanceOrig",
+    "errorBalanceDest",
+    "type_CASH_OUT",
+    "type_TRANSFER"
+  ],
+  "dataset_card_note": "PaySim is a simulated mobile-money dataset. Filtering to TRANSFER and CASH_OUT is documented and removes types with zero fraud in PaySim. Balance-consistency features (errorBalanceOrig, errorBalanceDest) can reflect simulation artefacts and should be interpreted with caution.",
+  "explanation_caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+  "split": "time_aware_60_20_20_by_step",
+  "random_seed": 42,
+  "row_counts": {
+    "raw_rows": 12000,
+    "filtered_rows": 5415,
+    "sampled_rows": 5415,
+    "train_rows": 3249,
+    "val_rows": 1083,
+    "test_rows": 1083,
+    "train_fraud": 64,
+    "val_fraud": 14,
+    "test_fraud": 22
+  },
+  "models": [
+    {
+      "model": "rules_baseline",
+      "threshold": 0.6,
+      "prevalence_random_pr_auc": 0.020314,
+      "pr_auc": 0.241837,
+      "precision_at_50": 0.28,
+      "precision_at_100": 0.14,
+      "recall_at_budget": 0.636364,
+      "review_budget": 100,
+      "recall_at_threshold": 0.636364,
+      "confusion_matrix_tn_fp_fn_tp": [
+        [
+          1037,
+          24
+        ],
+        [
+          8,
+          14
+        ]
+      ],
+      "train_time_sec": 0.0274
+    },
+    {
+      "model": "logistic_regression",
+      "threshold": 0.935214,
+      "prevalence_random_pr_auc": 0.020314,
+      "pr_auc": 0.808003,
+      "precision_at_50": 0.44,
+      "precision_at_100": 0.22,
+      "recall_at_budget": 1.0,
+      "review_budget": 100,
+      "recall_at_threshold": 0.909091,
+      "confusion_matrix_tn_fp_fn_tp": [
+        [
+          1058,
+          3
+        ],
+        [
+          2,
+          20
+        ]
+      ],
+      "train_time_sec": 0.0654
+    },
+    {
+      "model": "lightgbm_fingraph",
+      "threshold": 0.999985,
+      "prevalence_random_pr_auc": 0.020314,
+      "pr_auc": 0.993007,
+      "precision_at_50": 0.44,
+      "precision_at_100": 0.22,
+      "recall_at_budget": 1.0,
+      "review_budget": 100,
+      "recall_at_threshold": 0.954545,
+      "confusion_matrix_tn_fp_fn_tp": [
+        [
+          1061,
+          0
+        ],
+        [
+          1,
+          21
+        ]
+      ],
+      "train_time_sec": 0.0752
+    }
+  ],
+  "top_test_shap_explanations": [
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 332313.9593798509,
+          "shap_value": 23.814233,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 156262.26159840394,
+          "shap_value": 4.162419,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 332313.9593798509,
+          "shap_value": 1.371049,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 260117.48879670576,
+          "shap_value": 0.080142,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 156262.26159840394,
+          "shap_value": -0.031178,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 657,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    },
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 300085.8929853745,
+          "shap_value": 23.816075,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 437968.1361066824,
+          "shap_value": 4.119484,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 300085.89298537443,
+          "shap_value": 1.390238,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 2130.6725499128374,
+          "shap_value": 0.081224,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 437968.1361066824,
+          "shap_value": -0.032447,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 473,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    },
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 486298.6143727486,
+          "shap_value": 23.816075,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 408387.71852444584,
+          "shap_value": 4.141024,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 486298.61437274865,
+          "shap_value": 1.380282,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 68469.1098896606,
+          "shap_value": 0.081224,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 408387.71852444584,
+          "shap_value": -0.032447,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 662,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    },
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 561552.4098838875,
+          "shap_value": 23.816075,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 376379.2160407907,
+          "shap_value": 4.142865,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 561552.4098838876,
+          "shap_value": 1.379431,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 167681.8186444303,
+          "shap_value": 0.081224,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 376379.2160407907,
+          "shap_value": -0.032447,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 72,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    },
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 388566.84761117614,
+          "shap_value": 23.816075,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 354865.31677789794,
+          "shap_value": 4.158716,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 388566.84761117614,
+          "shap_value": 1.372105,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 122187.8553696591,
+          "shap_value": 0.081224,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 354865.31677789794,
+          "shap_value": -0.032447,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 968,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    },
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 385478.40298038186,
+          "shap_value": 23.814233,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 214405.3356605773,
+          "shap_value": 4.160406,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 385478.4029803819,
+          "shap_value": 1.371979,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 202972.73702303282,
+          "shap_value": 0.081224,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 214405.3356605773,
+          "shap_value": -0.031178,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 436,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    },
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 246251.69461854157,
+          "shap_value": 23.810555,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 201176.20397324144,
+          "shap_value": 4.143863,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 246251.6946185416,
+          "shap_value": 1.379625,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 42235.96404788877,
+          "shap_value": 0.081224,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 201176.20397324144,
+          "shap_value": -0.031178,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 868,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    },
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 242690.08749739517,
+          "shap_value": 23.812397,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 390084.01529969525,
+          "shap_value": 4.144014,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 242690.08749739517,
+          "shap_value": 1.3789,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 66866.5878368862,
+          "shap_value": 0.081224,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 390084.01529969525,
+          "shap_value": -0.032447,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 525,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    },
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 208651.52666270704,
+          "shap_value": 23.812647,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 319821.13387098495,
+          "shap_value": 4.14388,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 208651.52666270698,
+          "shap_value": 1.378785,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 88887.43935529281,
+          "shap_value": 0.081224,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 319821.13387098495,
+          "shap_value": -0.032447,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 144,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    },
+    {
+      "top_features": [
+        {
+          "feature": "errorBalanceOrig",
+          "value": 203704.69036918893,
+          "shap_value": 23.810555,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "newbalanceOrig",
+          "value": 220598.28790638925,
+          "shap_value": 4.142637,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "amount",
+          "value": 203704.69036918893,
+          "shap_value": 1.380192,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceDest",
+          "value": 261806.1184860403,
+          "shap_value": 0.080142,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "oldbalanceOrg",
+          "value": 220598.28790638925,
+          "shap_value": -0.031178,
+          "direction": "decreases_risk"
+        }
+      ],
+      "caveat": "SHAP reflects model feature contributions relative to baseline, not causal proof of fraud.",
+      "test_row_index": 994,
+      "score": 1.0,
+      "is_fraud_actual": 1
+    }
+  ],
+  "timestamp_utc": "2026-12-21T14:35:27.637488+00:00"
+}

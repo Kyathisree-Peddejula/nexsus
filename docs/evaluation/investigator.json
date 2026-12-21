@@ -1,0 +1,88 @@
+{
+  "cases_evaluated": 10,
+  "modes_note": "Offline run verifies evidence-grounded + RAG templated fallback; (a) LLM-only and (b) no-RAG require live provider runs.",
+  "unsupported_claim_rate": 0.0,
+  "citation_correctness": 1.0,
+  "rows": [
+    {
+      "case_id": "CASE-001",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    },
+    {
+      "case_id": "CASE-002",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    },
+    {
+      "case_id": "CASE-003",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    },
+    {
+      "case_id": "CASE-004",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    },
+    {
+      "case_id": "CASE-005",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    },
+    {
+      "case_id": "CASE-006",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    },
+    {
+      "case_id": "CASE-007",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    },
+    {
+      "case_id": "CASE-008",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    },
+    {
+      "case_id": "CASE-009",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    },
+    {
+      "case_id": "CASE-010",
+      "source_mode": "templated",
+      "evidence_status": "sufficient",
+      "cited_claims": 1,
+      "total_claims": 1,
+      "steps": 9
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "case_id": "CASE-010",
+  "source_mode": "templated",
+  "evidence_status": "sufficient",
+  "executive_summary": "Templated summary for CASE-010: 1 linked incident(s), 3 retrieved knowledge passage(s).",
+  "observed_evidence": [
+    {
+      "claim": "Incident INC-010 is linked to case CASE-010.",
+      "evidence_refs": [
+        "INC-010"
+      ]
+    }
+  ],
+  "model_findings": [
+    "Stored explanation count: 1"
+  ],
+  "hypotheses": [
+    {
+      "text": "Correlation requires analyst verification; synthetic links remain synthetic.",
+      "supporting": [
+        "INC-010"
+      ],
+      "contradicting": []
+    }
+  ],
+  "knowledge_sources": [
+    {
+      "document_id": "nexsus-scoring-fields",
+      "section": "NEXSUS Scoring & Incident Fields",
+      "chunk_id": "nexsus-scoring-fields::s0::c0"
+    },
+    {
+      "document_id": "nexsus-correlation-rules",
+      "section": "Correlation Rules & Synthetic Links",
+      "chunk_id": "nexsus-correlation-rules::s0::c0"
+    },
+    {
+      "document_id": "nexsus-investigator-citations",
+      "section": "Investigator Grounding & Abstention",
+      "chunk_id": "nexsus-investigator-citations::s0::c0"
+    }
+  ],
+  "missing_information": [],
+  "recommended_next_steps": [
+    "Review cited runbook nexsus-scoring-fields (NEXSUS Scoring & Incident Fields) before taking action.",
+    "Review cited runbook nexsus-correlation-rules (Correlation Rules & Synthetic Links) before taking action."
+  ],
+  "action_requires_human_approval": true
+}

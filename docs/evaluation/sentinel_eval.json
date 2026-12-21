@@ -1,0 +1,74 @@
+{
+  "model_name": "sentinel_anomaly_comparison",
+  "dataset_name": "SYNTHETIC DEMO (sentinel_flows.csv)",
+  "is_synthetic": true,
+  "data_honesty_badge": "SYNTHETIC DEMO DATA",
+  "split": "time_ordered_60_20_20_synthetic_demo",
+  "random_seed": 42,
+  "dropped_leakage_columns": [
+    "attack_cat",
+    "dsport",
+    "dstip",
+    "id",
+    "is_attack",
+    "label",
+    "sport",
+    "srcip"
+  ],
+  "features": [
+    "bytes_out",
+    "pkts_out",
+    "failed_logins",
+    "is_anomaly"
+  ],
+  "row_counts": {
+    "train_total": 6000,
+    "train_normal_only": 5888,
+    "val_rows": 2000,
+    "test_rows": 2000,
+    "test_attacks": 38
+  },
+  "models": [
+    {
+      "model": "isolation_forest",
+      "val_threshold": 0.296117,
+      "pr_auc": 1.0,
+      "recall_at_fpr_0_05": 1.0,
+      "recall_at_val_threshold": 1.0,
+      "false_alert_count": 0,
+      "confusion_matrix_tn_fp_fn_tp": [
+        [
+          1962,
+          0
+        ],
+        [
+          0,
+          38
+        ]
+      ],
+      "train_time_sec": 0.2914,
+      "investigation_note": "PR-AUC is 1.0; verify synthetic separation or leakage."
+    },
+    {
+      "model": "pytorch_autoencoder",
+      "val_threshold": 18.054708,
+      "pr_auc": 0.996725,
+      "recall_at_fpr_0_05": 1.0,
+      "recall_at_val_threshold": 0.894737,
+      "false_alert_count": 0,
+      "confusion_matrix_tn_fp_fn_tp": [
+        [
+          1962,
+          0
+        ],
+        [
+          4,
+          34
+        ]
+      ],
+      "train_time_sec": 2.2544,
+      "investigation_note": null
+    }
+  ],
+  "timestamp_utc": "2026-12-21T15:40:54.258430+00:00"
+}
